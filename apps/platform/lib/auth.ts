@@ -4,6 +4,8 @@ import { createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { twoFactor } from "better-auth/plugins";
 import { prisma } from "@/lib/db";
+import { resolveClientIp } from "@/lib/client-ip";
+import { isActiveUserStatus } from "@/lib/permissions";
 
 const isProduction = process.env.NODE_ENV === "production";
 
@@ -23,21 +25,6 @@ function authHookPath(ctx: AuthHookContext): string {
   } catch {
     return "unknown";
   }
-}
-
-function authHookHeader(
-  headers: AuthHookContext["headers"],
-  name: string,
-): string | null {
-  if (!headers) return null;
-  if (headers instanceof Headers) return headers.get(name);
-  if (Array.isArray(headers)) {
-    return headers.find(([key]) => key.toLowerCase() === name)?.[1] ?? null;
-  }
-  return (
-    Object.entries(headers).find(([key]) => key.toLowerCase() === name)?.[1] ??
-    null
-  );
 }
 
 async function writeAuthAudit(input: {
@@ -75,7 +62,11 @@ export const auth = betterAuth({
         if (isProduction) {
           throw new Error("Password reset delivery is not configured.");
         }
-        console.info(`[ShadTech dev] Password reset link for ${user.email}: ${url}`);
+        console.info(
+          JSON.stringify({
+            event: "password_reset.dev_delivery_unconfigured",
+          }),
+        );
         return;
       }
 
@@ -131,6 +122,11 @@ export const auth = betterAuth({
   advanced: {
     useSecureCookies: isProduction,
     cookiePrefix: "shadtech",
+    ipAddress: {
+      trustedProxies: process.env.TRUSTED_PROXIES
+        ? process.env.TRUSTED_PROXIES.split(",").map((s) => s.trim()).filter(Boolean)
+        : undefined,
+    },
     defaultCookieAttributes: {
       httpOnly: true,
       sameSite: "lax",
@@ -159,7 +155,7 @@ export const auth = betterAuth({
       await writeAuthAudit({
         action: path,
         actorId: hook.context?.session?.user?.id ?? null,
-        ipAddress: authHookHeader(hook.headers, "x-forwarded-for"),
+        ipAddress: resolveClientIp(hook.headers),
       });
     }),
   },
@@ -182,7 +178,33 @@ export const auth = betterAuth({
         },
       },
     },
+    session: {
+      create: {
+        // Suspended accounts cannot open a new session, including via a direct
+        // POST to Better Auth. Returning false cancels the session creation.
+        before: async (session) => {
+          const user = await prisma.user.findUnique({
+            where: { id: session.userId },
+            select: { status: true },
+          });
+          if (!user || !isActiveUserStatus(user.status)) return false;
+          return { data: session };
+        },
+      },
+    },
   },
   secret: process.env.BETTER_AUTH_SECRET!,
   baseURL: process.env.BETTER_AUTH_URL ?? "http://localhost:3000",
+  trustedOrigins: [
+    ...new Set(
+      [
+        process.env.BETTER_AUTH_URL,
+        process.env.NEXT_PUBLIC_APP_URL,
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+      ]
+        .filter((value): value is string => Boolean(value))
+        .map((value) => value.replace(/\/+$/, "")),
+    ),
+  ],
 });

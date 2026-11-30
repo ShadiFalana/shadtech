@@ -2,6 +2,7 @@
 
 import { submitAccountRequest } from "@/actions/account-requests";
 import { AuthFooterLinks, AuthSubmit, AuthTextLink } from "@/components/auth/auth-shell";
+import { PasswordInput } from "@/components/auth/password-input";
 import { useLanguage } from "@/components/providers/language-provider";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -62,7 +63,7 @@ export function AccessRequestForm() {
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
-      <p className="rounded-lg bg-[#FFB15C]/10 p-3 text-xs leading-5 text-muted-foreground">
+      <p className="rounded-lg bg-[#F79432]/10 p-3 text-xs leading-5 text-muted-foreground">
         {t.auth.requestAccessIntro}
       </p>
       <div className="space-y-1.5">
@@ -75,16 +76,7 @@ export function AccessRequestForm() {
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="password">{t.auth.password}</Label>
-        <Input
-          id="password"
-          name="password"
-          type="password"
-          required
-          minLength={8}
-          maxLength={128}
-          autoComplete="new-password"
-          dir="ltr"
-        />
+        <PasswordInput id="password" name="password" autoComplete="new-password" minLength={8} />
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="requestedRole">{t.auth.requestedRole}</Label>
@@ -107,7 +99,7 @@ export function AccessRequestForm() {
         <Textarea id="note" name="note" maxLength={500} rows={3} />
       </div>
       <AuthSubmit pending={pending}>{pending ? t.forms.submitting : t.auth.requestSubmit}</AuthSubmit>
-      <Link href="/auth/customer/login" className="text-sm font-medium text-[#B86600] dark:text-[#FFB15C] hover:text-[#F79432]">
+      <Link href="/auth/customer/login" className="text-sm font-semibold text-[#F79432] transition-colors hover:text-[#FFB15C] dark:text-[#FFB15C]">
         {t.auth.hasAccount} {t.auth.signIn}
       </Link>
     </form>

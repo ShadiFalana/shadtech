@@ -1,6 +1,6 @@
-import { Card, CardContent } from "@/components/ui/card";
 import { translateKey, type Dictionary } from "@/lib/dictionaries";
 import { getServerDictionary, getServerLocale } from "@/lib/server-i18n";
+import { EmptyState } from "@/components/workspace/empty-state";
 import {
   DataTableClient,
   type ClientBulkAction,
@@ -56,14 +56,30 @@ function normalize(value: Scalar): string | number | boolean | null {
   return value;
 }
 
+/** Humanize key-like values so unknown dictionary keys are never rendered raw. */
+function humanizeKey(value: string): string {
+  const spaced = value
+    .replace(/[_-]+/g, " ")
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!spaced) return "—";
+  if (spaced === spaced.toUpperCase()) {
+    return spaced.toLowerCase().replace(/\b\w/g, (character) => character.toUpperCase());
+  }
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+}
+
 function optionLabel(value: Scalar, key: string, t: Dictionary): string {
   if (value === null || value === undefined) return "—";
   if (typeof value === "boolean") return value ? t.common.yes : t.common.no;
   if (value instanceof Date) return value.toISOString().slice(0, 10);
   const raw = String(value);
-  if (key === "status" || key === "statuses") return translateKey(t, `statuses.${raw}`) ?? raw;
-  if (key === "priority") return translateKey(t, `priorities.${raw}`) ?? raw;
-  if (key === "role" || key === "roles") return translateKey(t, `roles.${raw}`) ?? raw;
+  if (key === "status" || key === "statuses") {
+    return translateKey(t, `statuses.${raw}`) ?? humanizeKey(raw);
+  }
+  if (key === "priority") return translateKey(t, `priorities.${raw}`) ?? humanizeKey(raw);
+  if (key === "role" || key === "roles") return translateKey(t, `roles.${raw}`) ?? humanizeKey(raw);
   return raw;
 }
 
@@ -105,13 +121,7 @@ export async function DataTable<T>({
   const [t, locale] = await Promise.all([getServerDictionary(), getServerLocale()]);
 
   if (rows.length === 0) {
-    return (
-      <Card className="border-dashed">
-        <CardContent className="p-8 text-center text-sm text-muted-foreground" role="status">
-          {translateKey(t, emptyKey) ?? emptyKey}
-        </CardContent>
-      </Card>
-    );
+    return <EmptyState title={translateKey(t, emptyKey) ?? t.common.noData} role="status" />;
   }
 
   const optionsByKey = new Map<string, { options: { value: string; label: string }[]; total: number }>();
@@ -142,7 +152,7 @@ export async function DataTable<T>({
     const hasScalar = (scalarCounts.get(column.key) ?? 0) > 0;
     return {
       key: column.key,
-      label: column.header ?? translateKey(t, column.headerKey ?? "") ?? column.key,
+      label: column.header ?? translateKey(t, column.headerKey ?? "") ?? humanizeKey(column.key),
       sortable: column.sortable ?? (column.sortValue !== undefined || hasScalar),
       filterable: column.filterable ?? ((columnOptions?.total ?? 0) > 1 && (columnOptions?.total ?? 0) <= 12),
       alwaysVisible: column.alwaysVisible ?? false,
@@ -178,6 +188,7 @@ export async function DataTable<T>({
     return { key, cells, values, searchText };
   });
 
+  const resultsLabel = t.sections.results;
   const labels = {
     search: t.common.search,
     filters: t.common.filters,
@@ -185,8 +196,11 @@ export async function DataTable<T>({
     back: t.common.back,
     next: t.common.next,
     view: t.common.view,
-    results: t.sections.results,
-    noResults: translateKey(t, "empty.search") ?? (translateKey(t, emptyKey) ?? emptyKey),
+    results: resultsLabel,
+    noResults: translateKey(t, "empty.search") ?? translateKey(t, emptyKey) ?? t.common.noData,
+    selected: translateKey(t, "superAdmin.selectedCount") ?? resultsLabel,
+    pagination: translateKey(t, "common.pagination") ?? resultsLabel,
+    selectAll: translateKey(t, "superAdmin.selectAll") ?? t.common.all,
   };
 
   return (

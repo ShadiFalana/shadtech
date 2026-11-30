@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import type { ComponentType } from "react";
+import { safeExternalUrl } from "@/lib/safe-url";
 
 export type PartnerHighlight = {
   id: string;
@@ -161,9 +162,9 @@ export function HomeView({ partners = [] }: { partners?: PartnerHighlight[] }) {
                   <Link
                     key={service.slug}
                     href={`/services/${service.slug}`}
-                    className="st-card-lift flex items-center gap-3 rounded-2xl bg-[#F7F8FA] p-3 dark:bg-[#30343B]/70"
+                    className="st-card-lift flex items-center gap-3 rounded-2xl bg-surface-muted p-3 dark:bg-[#30343B]/70"
                   >
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#F79432] shadow-sm dark:bg-[#24272D]">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-card text-[#F79432] shadow-sm dark:bg-[#24272D]">
                       <Icon className="size-5" aria-hidden="true" />
                     </span>
                     <span className="text-sm font-semibold leading-5 text-foreground dark:text-white">
@@ -217,7 +218,7 @@ export function HomeView({ partners = [] }: { partners?: PartnerHighlight[] }) {
         </div>
       </section>
 
-      <section className="bg-white py-20 dark:bg-[#24272D] lg:py-24">
+      <section className="bg-card py-20 dark:bg-[#24272D] lg:py-24">
         <div className="section-shell">
           <SectionHeading
             eyebrow={t.home.quickAccess}
@@ -238,10 +239,10 @@ export function HomeView({ partners = [] }: { partners?: PartnerHighlight[] }) {
               return (
                 <article
                   key={service.slug}
-                  className="st-card-lift flex flex-col rounded-3xl border border-[#777F89]/25 bg-[#F7F8FA] p-6 dark:border-white/10 dark:bg-[#30343B]/50"
+                  className="st-card-lift flex flex-col rounded-3xl border border-border/70 bg-surface-muted p-6 dark:border-white/10 dark:bg-[#30343B]/50"
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <span className="flex size-11 items-center justify-center rounded-2xl bg-white text-[#F79432] shadow-sm dark:bg-[#24272D]">
+                    <span className="flex size-11 items-center justify-center rounded-2xl bg-card text-[#F79432] shadow-sm dark:bg-[#24272D]">
                       <Icon className="size-5" aria-hidden="true" />
                     </span>
                     <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -286,9 +287,9 @@ export function HomeView({ partners = [] }: { partners?: PartnerHighlight[] }) {
           {why.map((item, index) => (
             <div
               key={`${item.label}-${index}`}
-              className="st-card-lift rounded-3xl border border-[#777F89]/25 bg-white p-6 dark:border-white/10 dark:bg-[#30343B]/40"
+              className="st-card-lift rounded-3xl border border-border/70 bg-card p-6 dark:border-white/10 dark:bg-[#30343B]/40"
             >
-              <span className="flex size-11 items-center justify-center rounded-2xl bg-[#F7F8FA] text-[#F79432] dark:bg-[#F79432]/15">
+              <span className="flex size-11 items-center justify-center rounded-2xl bg-surface-muted text-[#F79432] dark:bg-[#F79432]/15">
                 <item.icon className="size-5" aria-hidden="true" />
               </span>
               <p className="mt-5 text-sm font-semibold leading-6 text-foreground dark:text-white">
@@ -367,19 +368,21 @@ export function HomeView({ partners = [] }: { partners?: PartnerHighlight[] }) {
                 [partner.name, partner.category ?? ""].some(
                   (value) => value.length > 0 && !hasArabicText(value),
                 );
+              const logoUrl = safeExternalUrl(partner.logoUrl);
+              const websiteUrl = safeExternalUrl(partner.website);
               return (
               <article
                 key={partner.id}
-                className="st-card-lift flex items-center gap-4 rounded-3xl border border-[#777F89]/25 bg-white p-5 dark:border-white/10 dark:bg-[#30343B]/40"
+                className="st-card-lift flex items-center gap-4 rounded-3xl border border-border/70 bg-card p-5 dark:border-white/10 dark:bg-[#30343B]/40"
               >
-                {partner.logoUrl && (
+                {logoUrl && (
                   <span
                     aria-hidden="true"
-                    className="size-12 shrink-0 rounded-xl border border-[#777F89]/25 bg-contain bg-center bg-no-repeat dark:border-white/10"
-                    style={{
-                      backgroundImage: `url("${partner.logoUrl.replace(/["\\]/g, "")}")`,
-                    }}
-                  />
+                    className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border/70 dark:border-white/10"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={logoUrl} alt="" className="size-10 object-contain" />
+                  </span>
                 )}
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-foreground dark:text-white">
@@ -396,9 +399,9 @@ export function HomeView({ partners = [] }: { partners?: PartnerHighlight[] }) {
                     </span>
                   )}
                 </div>
-                {partner.website && (
+                {websiteUrl && (
                   <a
-                    href={partner.website}
+                    href={websiteUrl}
                     target="_blank"
                     rel="noreferrer"
                     aria-label={partner.name}
@@ -418,7 +421,7 @@ export function HomeView({ partners = [] }: { partners?: PartnerHighlight[] }) {
         )}
       </section>
 
-      <section className="bg-[#F7F8FA] py-20 dark:bg-[#20242A] lg:py-24">
+      <section className="bg-surface-muted py-20 dark:bg-[#20242A] lg:py-24">
         <div className="section-shell">
           <SectionHeading
             eyebrow={t.brand.name}
@@ -430,7 +433,7 @@ export function HomeView({ partners = [] }: { partners?: PartnerHighlight[] }) {
               <Link
                 key={item}
                 href="/products"
-                className="st-card-lift flex items-center justify-between gap-3 rounded-2xl border border-[#777F89]/25 bg-white px-5 py-4 text-sm font-semibold text-foreground hover:border-[#F79432] dark:border-white/10 dark:bg-[#30343B]/40 dark:text-white"
+                className="st-card-lift flex items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card px-5 py-4 text-sm font-semibold text-foreground hover:border-[#F79432] dark:border-white/10 dark:bg-[#30343B]/40 dark:text-white"
               >
                 {item}
                 <ArrowUpRight className="size-4 text-[#F79432]" aria-hidden="true" />
@@ -442,7 +445,7 @@ export function HomeView({ partners = [] }: { partners?: PartnerHighlight[] }) {
               <Link
                 key={category.slug}
                 href={`/products?category=${category.slug}`}
-                className="rounded-full border border-[#777F89]/25 bg-white px-3 py-1.5 text-xs font-semibold text-secondary-foreground transition-colors hover:border-[#F79432] hover:text-[#F79432] dark:border-white/10 dark:bg-[#30343B]/50 dark:text-white/80"
+                className="rounded-full border border-border/70 bg-card px-3 py-1.5 text-xs font-semibold text-secondary-foreground transition-colors hover:border-[#F79432] hover:text-[#F79432] dark:border-white/10 dark:bg-[#30343B]/50 dark:text-white/80"
               >
                 {text(category.name, locale)}
               </Link>
@@ -515,7 +518,7 @@ function SectionHeading({
 
 function Info({ title, body }: { title: string; body: string }) {
   return (
-    <div className="rounded-3xl border border-[#777F89]/25 bg-white p-5 dark:border-white/10 dark:bg-[#30343B]/40">
+    <div className="rounded-3xl border border-border/70 bg-card p-5 dark:border-white/10 dark:bg-[#30343B]/40">
       <h3 className="font-semibold text-foreground dark:text-white">{title}</h3>
       <p className="mt-2 text-sm leading-6 text-muted-foreground dark:text-white/60">{body}</p>
     </div>

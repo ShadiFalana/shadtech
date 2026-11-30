@@ -58,37 +58,37 @@
 
 :root {
   color-scheme: light;
-  --background: #f7f8fa;
-  --foreground: #20242a;
-  --card: #ffffff;
-  --card-foreground: #20242a;
-  --popover: #ffffff;
-  --popover-foreground: #20242a;
+  --background: #ebe5d7;
+  --foreground: #443c31;
+  --card: #f6f1e6;
+  --card-foreground: #443c31;
+  --popover: #f6f1e6;
+  --popover-foreground: #443c31;
   --primary: #f79432;
-  --primary-foreground: #20242a;
-  --secondary: #f7f8fa;
-  --secondary-foreground: #30343b;
-  --muted: #f7f8fa;
-  --muted-foreground: #777f89;
-  --accent: #fff3e6;
-  --accent-foreground: #20242a;
+  --primary-foreground: #443c31;
+  --secondary: #dfd6c4;
+  --secondary-foreground: #443c31;
+  --muted: #dfd6c4;
+  --muted-foreground: #6f675a;
+  --accent: #ebd3ad;
+  --accent-foreground: #443c31;
   --destructive: #d64545;
-  --border: #e4e7ec;
-  --input: #e4e7ec;
+  --border: #cec4b1;
+  --input: #cec4b1;
   --ring: #f79432;
   --chart-1: #f79432;
   --chart-2: #ffb15c;
-  --chart-3: #30343b;
-  --chart-4: #777f89;
-  --chart-5: #24272d;
+  --chart-3: #4c4335;
+  --chart-4: #8b8172;
+  --chart-5: #645a4b;
   --radius: 0.75rem;
   --radius-card: 1.25rem;
-  --surface-muted: #f7f8fa;
-  --surface-elevated: #ffffff;
+  --surface-muted: #dfd6c4;
+  --surface-elevated: #f6f1e6;
   --duration-fast: 150ms;
   --duration-normal: 250ms;
-  --shadow-card: 0 12px 35px rgba(36, 39, 45, 0.08);
-  --shadow-lift: 0 20px 45px rgba(36, 39, 45, 0.14);
+  --shadow-card: 0 12px 35px rgba(74, 62, 44, 0.07);
+  --shadow-lift: 0 20px 45px rgba(74, 62, 44, 0.12);
   --sidebar: #24272d;
   --sidebar-foreground: #ffffff;
   --sidebar-primary: #f79432;
@@ -378,5 +378,79 @@
   .st-visual-badge {
     animation: none;
     stroke-dashoffset: 0;
+  }
+}
+
+/* Compatibility tokens for components added after the ShadTech theme.
+   These keep the original orange/charcoal identity while supporting the
+   newer semantic surfaces used by the live-chat and ticket components. */
+@theme inline {
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-surface-muted: var(--surface-muted);
+  --color-message-in: var(--message-in);
+  --color-message-out: var(--message-out);
+  --color-composer: var(--composer);
+  --color-ai-surface: var(--ai-surface);
+  --color-nav: var(--nav);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-error: var(--error);
+}
+
+:root {
+  --surface: #f6f1e6;
+  --message-in: #f6f1e6;
+  --message-out: #ebd3ad;
+  --composer: #f6f1e6;
+  --ai-surface: #ebd3ad;
+  --nav: #24272d;
+  --success: #159a6c;
+  --warning: #b26a00;
+  --error: #d64545;
+  --duration-fast: 150ms;
+  --duration-normal: 250ms;
+  --duration-slow: 350ms;
+}
+
+.dark {
+  --surface: #24272d;
+  --surface-elevated: #24272d;
+  --surface-muted: #20242a;
+  --message-in: #30343b;
+  --message-out: #3a3f47;
+  --composer: #24272d;
+  --ai-surface: #30343b;
+  --nav: #24272d;
+  --success: #22c58b;
+  --warning: #f59e0b;
+  --error: #ff6b6b;
+}
+
+@keyframes st-message-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.message-enter {
+  animation: st-message-in var(--duration-normal) ease-out both;
+}
+
+@keyframes st-typing {
+  0%, 60%, 100% { opacity: 0.35; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-3px); }
+}
+
+.typing-dot {
+  animation: st-typing 1.2s ease-in-out infinite;
+}
+
+.typing-dot:nth-child(2) { animation-delay: 0.15s; }
+.typing-dot:nth-child(3) { animation-delay: 0.3s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .message-enter,
+  .typing-dot {
+    animation: none;
   }
 }

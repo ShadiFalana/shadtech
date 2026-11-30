@@ -1,4 +1,9 @@
-import { hasPermission, type AppRole, type Permission } from "@/lib/permissions";
+import {
+  hasPermission,
+  type AppRole,
+  type Permission,
+  type PermissionSubject,
+} from "@/lib/permissions";
 
 export type NavIcon =
   | "layout"
@@ -114,8 +119,7 @@ export const workspaceNav: Record<Workspace, NavGroup[]> = {
       items: [
         item("/dashboard/tickets", "navItems.myTickets", "ticket"),
         item("/dashboard/tickets/new", "navItems.createTicket", "plus"),
-        item("/dashboard/services", "navItems.serviceRequests", "wrench"),
-        item("/dashboard/chat", "navItems.liveChat", "message", { unavailable: true }),
+        item("/dashboard/chat", "navItems.liveChat", "message"),
         item("/dashboard/appointments", "navItems.appointments", "calendar"),
       ],
     },
@@ -137,7 +141,7 @@ export const workspaceNav: Record<Workspace, NavGroup[]> = {
       labelKey: "navGroups.resources",
       items: [
         item("/dashboard/knowledge", "navItems.knowledgeBase", "book"),
-        item("/dashboard/faq", "navItems.faq", "help", { unavailable: true }),
+        item("/dashboard/faq", "navItems.faq", "help"),
         item("/dashboard/ai", "navItems.aiAssistant", "sparkles"),
       ],
     },
@@ -146,7 +150,7 @@ export const workspaceNav: Record<Workspace, NavGroup[]> = {
       labelKey: "navGroups.account",
       items: [
         item("/dashboard/notifications", "navItems.notifications", "bell"),
-        item("/dashboard/messages", "navItems.messages", "mail", { unavailable: true }),
+        item("/dashboard/messages", "navItems.messages", "mail"),
         item("/profile", "navItems.profile", "user"),
         item("/dashboard/security", "navItems.security", "shield", { unavailable: true }),
         item("/dashboard/settings", "navItems.settings", "settings"),
@@ -159,6 +163,8 @@ export const workspaceNav: Record<Workspace, NavGroup[]> = {
       labelKey: "navGroups.workspace",
       items: [
         item("/support", "navItems.overview", "layout"),
+        item("/support/start-your-day", "navItems.startYourDay", "layout"),
+        item("/support/triage", "navItems.triage", "inbox"),
         item("/support/my-queue", "navItems.myQueue", "user"),
         item("/support/tickets", "navItems.allTickets", "ticket"),
         item("/support/urgent", "navItems.urgentTickets", "alert"),
@@ -171,18 +177,18 @@ export const workspaceNav: Record<Workspace, NavGroup[]> = {
       items: [
         item("/support/customers", "navItems.customers", "users", { permission: "customers.view" }),
         item("/support/organizations", "navItems.organizations", "building", { unavailable: true }),
-        item("/support/conversations", "navItems.conversations", "message", { unavailable: true }),
-        item("/support/chat", "navItems.liveChat", "message", { unavailable: true }),
+        item("/support/conversations", "navItems.conversations", "message"),
+        item("/support/chat", "navItems.liveChat", "message"),
       ],
     },
     {
       id: "serviceManagement",
       labelKey: "navGroups.serviceManagement",
       items: [
-        item("/support/service-requests", "navItems.serviceRequests", "wrench", { unavailable: true }),
-        item("/support/sla", "navItems.slaManagement", "clock", { unavailable: true }),
+        item("/support/service-requests", "navItems.serviceRequests", "wrench"),
+        item("/support/sla", "navItems.slaManagement", "clock"),
         item("/support/knowledge", "navItems.knowledgeBase", "book"),
-        item("/support/appointments", "navItems.appointments", "calendar", { unavailable: true }),
+        item("/support/appointments", "navItems.appointments", "calendar"),
       ],
     },
     {
@@ -192,7 +198,6 @@ export const workspaceNav: Record<Workspace, NavGroup[]> = {
         item("/support/ai", "navItems.aiAssistant", "sparkles"),
         item("/support/saved-responses", "navItems.savedResponses", "file", { unavailable: true }),
         item("/support/reports", "navItems.reports", "chart", { permission: "reports.view" }),
-        item("/support/schedule", "navItems.mySchedule", "calendar"),
       ],
     },
   ],
@@ -203,6 +208,7 @@ export const workspaceNav: Record<Workspace, NavGroup[]> = {
       items: [
         item("/admin", "navItems.overview", "layout"),
         item("/admin/analytics", "navItems.analytics", "chart", { permission: "reports.view" }),
+        item("/admin/reports", "navItems.reports", "chart", { permission: "reports.view" }),
       ],
     },
     {
@@ -211,8 +217,17 @@ export const workspaceNav: Record<Workspace, NavGroup[]> = {
       items: [
         item("/admin/customers", "navItems.customers", "users", { permission: "customers.view" }),
         item("/admin/organizations", "navItems.organizations", "building", { permission: "customers.view" }),
-        item("/admin/contacts", "navItems.contacts", "mail", { permission: "customers.view", unavailable: true }),
         item("/admin/leads", "navItems.leads", "users", { permission: "customers.view" }),
+        item("/admin/crm", "navItems.crm", "users", { permission: "customers.view" }),
+        item("/admin/sales-pipeline", "navItems.salesPipeline", "chart", { permission: "customers.view" }),
+        item("/admin/teams", "navItems.teams", "users", { permission: "customers.view" }),
+        item("/admin/employees", "navItems.employees", "user", { permission: "customers.view" }),
+        item("/admin/contracts", "navItems.contracts", "file", { permission: "customers.view" }),
+        item("/admin/quotations", "navItems.quotations", "file", { permission: "customers.view" }),
+        item("/admin/invoices", "navItems.invoices", "file", { permission: "customers.view" }),
+        item("/admin/payments", "navItems.payments", "credit", { permission: "customers.view" }),
+        item("/admin/expenses", "navItems.expenses", "credit", { permission: "customers.view" }),
+        item("/admin/subscriptions", "navItems.subscriptions", "repeat", { permission: "customers.view" }),
       ],
     },
     {
@@ -220,11 +235,15 @@ export const workspaceNav: Record<Workspace, NavGroup[]> = {
       labelKey: "navGroups.supportManagement",
       items: [
         item("/admin/tickets", "navItems.tickets", "ticket", { permission: "tickets.view" }),
-        item("/admin/incidents", "navItems.incidents", "alert", { unavailable: true }),
         item("/admin/problems", "navItems.problems", "activity"),
         item("/admin/changes", "navItems.changes", "workflow"),
-        item("/admin/service-requests", "navItems.serviceRequests", "wrench", { unavailable: true }),
         item("/admin/sla", "navItems.sla", "clock"),
+        item("/admin/knowledge", "navItems.knowledgeBase", "book", { permission: "content.manage" }),
+        item("/admin/blog", "navItems.blog", "file", { permission: "content.manage" }),
+        item("/admin/faqs", "navItems.faqs", "help", { permission: "content.manage" }),
+        item("/admin/messages", "navItems.contactMessages", "mail", { permission: "content.manage" }),
+        item("/admin/contacts", "navItems.contacts", "mail", { permission: "content.manage" }),
+        item("/admin/service-requests", "navItems.serviceRequests", "wrench", { permission: "tickets.view" }),
       ],
     },
     {
@@ -232,33 +251,11 @@ export const workspaceNav: Record<Workspace, NavGroup[]> = {
       labelKey: "navGroups.serviceCatalog",
       items: [
         item("/admin/services", "navItems.services", "wrench", { permission: "content.manage" }),
-        item("/admin/categories", "navItems.categories", "layers", { permission: "content.manage", unavailable: true }),
         item("/admin/products", "navItems.products", "box", { permission: "content.manage" }),
         item("/admin/industries", "navItems.industries", "globe", { permission: "content.manage" }),
-      ],
-    },
-    {
-      id: "itManagement",
-      labelKey: "navGroups.itManagement",
-      items: [
+        item("/admin/categories", "navItems.categories", "layers", { permission: "content.manage" }),
         item("/admin/assets", "navItems.assets", "box", { permission: "assets.manage" }),
         item("/admin/cmdb", "navItems.cmdb", "server", { permission: "assets.manage" }),
-        item("/admin/maintenance", "navItems.maintenance", "wrench", { permission: "assets.manage", unavailable: true }),
-        item("/admin/software-licenses", "navItems.softwareLicenses", "file", { permission: "assets.manage", unavailable: true }),
-        item("/admin/contracts", "navItems.contracts", "file", { permission: "customers.view" }),
-      ],
-    },
-    {
-      id: "businessManagement",
-      labelKey: "navGroups.businessManagement",
-      items: [
-        item("/admin/crm", "navItems.crm", "users", { permission: "customers.view", unavailable: true }),
-        item("/admin/sales-pipeline", "navItems.salesPipeline", "chart", { permission: "reports.view", unavailable: true }),
-        item("/admin/quotations", "navItems.quotations", "file", { permission: "customers.view" }),
-        item("/admin/invoices", "navItems.invoices", "file", { permission: "customers.view" }),
-        item("/admin/payments", "navItems.payments", "credit", { permission: "customers.view" }),
-        item("/admin/expenses", "navItems.expenses", "credit", { permission: "customers.view" }),
-        item("/admin/subscriptions", "navItems.subscriptions", "repeat", { permission: "customers.view" }),
       ],
     },
     {
@@ -268,27 +265,10 @@ export const workspaceNav: Record<Workspace, NavGroup[]> = {
         item("/admin/projects", "navItems.projects", "briefcase", { permission: "customers.view" }),
         item("/admin/tasks", "navItems.tasks", "inbox", { permission: "customers.view" }),
         item("/admin/appointments", "navItems.appointments", "calendar", { permission: "customers.view" }),
-        item("/admin/teams", "navItems.teams", "users", { permission: "customers.view", unavailable: true }),
-        item("/admin/employees", "navItems.employees", "user", { permission: "customers.view", unavailable: true }),
-      ],
-    },
-    {
-      id: "content",
-      labelKey: "navGroups.content",
-      items: [
-        item("/admin/knowledge", "navItems.knowledgeBase", "book", { permission: "content.manage" }),
-        item("/admin/blog", "navItems.blog", "file", { permission: "content.manage" }),
-        item("/admin/faqs", "navItems.faqs", "help", { permission: "content.manage" }),
-        item("/admin/messages", "navItems.contactMessages", "mail", { permission: "content.manage" }),
-      ],
-    },
-    {
-      id: "automation",
-      labelKey: "navGroups.automation",
-      items: [
         item("/admin/workflows", "navItems.workflows", "workflow", { permission: "content.manage" }),
         item("/admin/notifications", "navItems.notifications", "bell", { permission: "content.manage" }),
         item("/admin/integrations", "navItems.integrations", "plug", { permission: "settings.manage" }),
+        item("/admin/maintenance", "navItems.maintenance", "wrench", { permission: "assets.manage" }),
         item("/admin/ai-settings", "navItems.aiSettings", "sparkles", { permission: "settings.manage" }),
       ],
     },
@@ -298,59 +278,98 @@ export const workspaceNav: Record<Workspace, NavGroup[]> = {
       items: [
         item("/admin/users", "navItems.users", "users", { permission: "users.manage" }),
         item("/admin/account-requests", "navItems.accountRequests", "inbox", { permission: "users.manage" }),
-        item("/admin/reports", "navItems.reports", "chart", { permission: "reports.view" }),
         item("/admin/audit-logs", "navItems.auditLogs", "activity", { permission: "audit.view" }),
         item("/admin/system-health", "navItems.systemHealth", "server", { permission: "settings.manage" }),
         item("/admin/settings", "navItems.settings", "settings", { permission: "settings.manage" }),
         item("/profile", "navItems.profile", "user"),
       ],
     },
+    {
+      id: "planned",
+      labelKey: "unavailable.title",
+      items: [
+        item("/admin/incidents", "navItems.incidents", "alert", { unavailable: true }),
+        item("/admin/software-licenses", "navItems.softwareLicenses", "file", { permission: "assets.manage", unavailable: true }),
+      ],
+    },
   ],
   superAdmin: [
     {
       id: "overview",
-      labelKey: "navGroups.overview",
+      labelKey: "superAdmin.controlCenter",
       items: [
         item("/super-admin", "navItems.overview", "layout"),
         item("/super-admin/usage", "navItems.usage", "chart"),
       ],
     },
     {
-      id: "platform",
-      labelKey: "navGroups.platform",
+      id: "identityAccess",
+      labelKey: "superAdmin.identityAccess",
       items: [
-        item("/super-admin/tenants", "navItems.tenants", "building", { permission: "tenants.manage" }),
         item("/super-admin/users", "navItems.platformUsers", "users", { permission: "users.manage" }),
+        item("/super-admin/roles", "superAdmin.rolesPermissions", "shield", { permission: "users.manage" }),
+        item("/super-admin/permissions", "superAdmin.permissionMatrix", "shield", { permission: "users.manage" }),
+        item("/super-admin/customers", "superAdmin.customers", "building", { permission: "customers.view" }),
+        item("/super-admin/staff", "superAdmin.staff", "user", { permission: "users.manage" }),
+        item("/admin/account-requests", "navItems.accountRequests", "inbox", { permission: "users.manage" }),
+        item("/super-admin/profile", "superAdmin.profile", "user"),
+      ],
+    },
+    {
+      id: "platformOperations",
+      labelKey: "superAdmin.platformOperations",
+      items: [
+        item("/super-admin/tickets", "superAdmin.tickets", "ticket", { permission: "tickets.view" }),
+        item("/super-admin/services", "superAdmin.services", "wrench", { permission: "content.manage" }),
+        item("/super-admin/organization", "superAdmin.organization", "building", { permission: "settings.manage" }),
+        item("/super-admin/content", "superAdmin.content", "file", { permission: "content.manage" }),
+        item("/super-admin/files", "superAdmin.files", "box", { permission: "assets.manage" }),
+        item("/super-admin/tenants", "navItems.tenants", "building", { permission: "tenants.manage" }),
         item("/super-admin/plans", "navItems.plans", "layers"),
         item("/super-admin/subscriptions", "navItems.subscriptions", "repeat"),
-        item("/super-admin/integrations", "navItems.integrations", "plug", { permission: "settings.manage" }),
+      ],
+    },
+    {
+      id: "intelligenceSystem",
+      labelKey: "superAdmin.intelligence",
+      items: [
+        item("/super-admin/reports", "superAdmin.reportsAnalytics", "chart", { permission: "reports.view" }),
+        item("/super-admin/security", "superAdmin.securityCenter", "shield", { permission: "settings.manage" }),
+        item("/super-admin/audit", "navItems.auditLogs", "activity", { permission: "audit.view" }),
       ],
     },
     {
       id: "system",
       labelKey: "navGroups.system",
       items: [
-        item("/super-admin/system-health", "navItems.systemHealth", "server", { permission: "settings.manage" }),
-        item("/super-admin/audit", "navItems.auditLogs", "activity", { permission: "audit.view" }),
         item("/super-admin/settings", "navItems.platformSettings", "settings", { permission: "settings.manage" }),
-        item("/admin/account-requests", "navItems.accountRequests", "inbox", { permission: "users.manage" }),
-        item("/profile", "navItems.profile", "user"),
+        item("/super-admin/integrations", "navItems.integrations", "plug", { permission: "settings.manage" }),
+        item("/super-admin/system-health", "navItems.systemHealth", "server", { permission: "settings.manage" }),
       ],
     },
   ],
 };
 
-export function getWorkspaceNav(workspace: Workspace, role?: string | null): NavGroup[] {
+export function getWorkspaceNav(
+  workspace: Workspace,
+  subject?: string | PermissionSubject | null,
+): NavGroup[] {
   return workspaceNav[workspace]
     .map((group) => ({
       ...group,
-      items: group.items.filter((entry) => !entry.permission || hasPermission(role, entry.permission)),
+      items: group.items.filter(
+        (entry) => !entry.permission || hasPermission(subject, entry.permission),
+      ),
     }))
     .filter((group) => group.items.length > 0);
 }
 
-export function findNavItem(workspace: Workspace, pathname: string, role?: string | null): NavItem | undefined {
-  return getWorkspaceNav(workspace, role)
+export function findNavItem(
+  workspace: Workspace,
+  pathname: string,
+  subject?: string | PermissionSubject | null,
+): NavItem | undefined {
+  return getWorkspaceNav(workspace, subject)
     .flatMap((group) => group.items)
     .filter((entry) => entry.href !== "/dashboard" && entry.href !== "/admin" && entry.href !== "/support" && entry.href !== "/super-admin")
     .sort((a, b) => b.href.length - a.href.length)

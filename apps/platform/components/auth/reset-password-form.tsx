@@ -1,8 +1,8 @@
 "use client";
 
 import { AuthSubmit } from "@/components/auth/auth-shell";
+import { PasswordInput } from "@/components/auth/password-input";
 import { useLanguage } from "@/components/providers/language-provider";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { resetPassword } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
@@ -40,11 +40,11 @@ export function ResetPasswordForm({ token }: { token: string }) {
       {!token && <p className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{t.errors.validation}</p>}
       <div className="space-y-2">
         <Label htmlFor="password">{t.auth.newPassword}</Label>
-        <Input id="password" name="password" type="password" minLength={8} required dir="ltr" />
+        <PasswordInput id="password" name="password" autoComplete="new-password" minLength={8} />
       </div>
       <div className="space-y-2">
         <Label htmlFor="confirmation">{t.auth.confirmPassword}</Label>
-        <Input id="confirmation" name="confirmation" type="password" minLength={8} required dir="ltr" />
+        <PasswordInput id="confirmation" name="confirmation" autoComplete="new-password" minLength={8} />
       </div>
       <AuthSubmit pending={pending}>{pending ? t.common.loading : t.auth.resetTitle}</AuthSubmit>
     </form>

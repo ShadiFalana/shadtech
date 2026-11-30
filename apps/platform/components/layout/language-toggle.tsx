@@ -26,7 +26,7 @@ export function LanguageToggle({
         compact ? "size-9" : "h-9 px-3",
         onSurface === "dark"
           ? "text-white/85 hover:bg-white/10 hover:text-white"
-          : "text-muted-foreground hover:bg-brand-canvas hover:text-foreground dark:hover:bg-brand-slate",
+          : "text-muted-foreground hover:bg-surface-muted hover:text-foreground dark:hover:bg-brand-slate",
         className,
       )}
       aria-label={`${t.common.language}: ${label}`}

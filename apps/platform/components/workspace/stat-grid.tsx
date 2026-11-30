@@ -14,7 +14,7 @@ export async function StatGrid({ items }: { items: StatItem[] }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {items.map((item) => (
-        <Card key={item.labelKey} className="border-[#E4E7EC] shadow-sm dark:border-white/10">
+        <Card key={item.labelKey} className="border-border shadow-sm dark:border-white/10">
           <CardHeader className="pb-2">
             <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               {translateKey(t, item.labelKey) ?? item.labelKey}

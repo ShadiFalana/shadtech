@@ -38,7 +38,7 @@ export default async function PricingPage() {
         <PageHeader titleKey="public.pricingTitle" descriptionKey="public.pricingSubtitle" />
 
         {plans.length === 0 ? (
-          <Card className="mt-8 border-[#E4E7EC] bg-gradient-to-br from-[#F79432]/10 to-transparent shadow-sm dark:border-white/10">
+          <Card className="mt-8 border-border bg-gradient-to-br from-[#F79432]/10 to-transparent shadow-sm dark:border-white/10">
             <CardContent className="flex flex-col items-start gap-5 py-10 sm:flex-row sm:items-center sm:justify-between">
               <p className="max-w-xl text-sm leading-7 text-muted-foreground">{t.public.noPublishedPlans}</p>
               <Button
@@ -55,7 +55,7 @@ export default async function PricingPage() {
             {plans.map((plan) => (
               <Card
                 key={plan.id}
-                className={`overflow-hidden border-[#E4E7EC] shadow-sm dark:border-white/10 ${
+                className={`overflow-hidden border-border shadow-sm dark:border-white/10 ${
                   plan.isPopular ? "ring-2 ring-[#F79432]" : ""
                 }`}
               >

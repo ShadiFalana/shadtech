@@ -10,6 +10,7 @@ import {
   text,
 } from "@/lib/public-catalog";
 import { getServerDictionary, getServerLocale } from "@/lib/server-i18n";
+import { getSession } from "@/lib/session";
 
 type Props = {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
@@ -21,7 +22,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function SearchPage({ searchParams }: Props) {
-  const [locale, params] = await Promise.all([getServerLocale(), searchParams]);
+  const [locale, params, session] = await Promise.all([
+    getServerLocale(),
+    searchParams,
+    getSession(),
+  ]);
   const rawQuery =
     typeof params.q === "string" ? params.q : Array.isArray(params.q) ? (params.q[0] ?? "") : "";
   const query = rawQuery.trim().slice(0, 80);
@@ -141,6 +146,7 @@ export default async function SearchPage({ searchParams }: Props) {
         titleKey="search.title"
         descriptionKey="shell.publicScope"
         scopeKey="shell.publicScope"
+        userId={session?.user?.id ?? null}
       />
     </PublicShell>
   );

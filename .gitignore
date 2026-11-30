@@ -35,3 +35,7 @@ desktop.ini
 .cache/
 .turbo/
 .eslintcache
+
+# User-uploaded avatars (local storage)
+apps/platform/public/uploads/
+apps/platform/.data/avatars/

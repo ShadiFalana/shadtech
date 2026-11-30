@@ -1,5 +1,7 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
+import { TicketPriority, type Prisma } from "@prisma/client";
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { notifyTicketCreated, revalidateTicketNotificationPaths } from "@/lib/notifications";
@@ -9,9 +11,37 @@ import { revalidatePath } from "next/cache";
 const schema = z.object({
   subject: z.string().min(3),
   description: z.string().min(5),
-  priority: z.enum(["LOW", "MEDIUM", "HIGH", "CRITICAL"]).default("MEDIUM"),
+  priority: z.enum(TicketPriority).default(TicketPriority.MEDIUM),
   category: z.string().optional(),
 });
+
+const MAX_NUMBER_ATTEMPTS = 5;
+
+function nextTicketNumber() {
+  return `ST-${randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase()}`;
+}
+
+function isUniqueViolation(error: unknown): boolean {
+  return (
+    Boolean(error) &&
+    typeof error === "object" &&
+    (error as { code?: unknown }).code === "P2002"
+  );
+}
+
+async function createTicketWithNumber(data: Prisma.SupportTicketUncheckedCreateInput) {
+  for (let attempt = 0; attempt < MAX_NUMBER_ATTEMPTS; attempt += 1) {
+    try {
+      return await prisma.supportTicket.create({
+        data: { ...data, ticketNumber: nextTicketNumber() },
+      });
+    } catch (error) {
+      if (isUniqueViolation(error) && attempt < MAX_NUMBER_ATTEMPTS - 1) continue;
+      throw error;
+    }
+  }
+  throw new Error("TICKET_NUMBER_RETRY_EXHAUSTED");
+}
 
 export async function createTicket(formData: FormData) {
   const session = await getSession();
@@ -27,15 +57,12 @@ export async function createTicket(formData: FormData) {
   });
   if (!parsed.success) return { ok: false as const, errorKey: "forms.validationError" as const };
 
-  const ticket = await prisma.supportTicket.create({
-    data: {
-      ticketNumber: `ST-${Date.now().toString(36).toUpperCase()}`,
-      customerId: profile.id,
-      subject: parsed.data.subject,
-      description: parsed.data.description,
-      priority: parsed.data.priority as never,
-      category: parsed.data.category,
-    },
+  const ticket = await createTicketWithNumber({
+    customerId: profile.id,
+    subject: parsed.data.subject,
+    description: parsed.data.description,
+    priority: parsed.data.priority,
+    category: parsed.data.category,
   });
   await prisma.ticketActivityLog.create({
     data: { ticketId: ticket.id, actorId: session.user.id, action: "CREATED" },

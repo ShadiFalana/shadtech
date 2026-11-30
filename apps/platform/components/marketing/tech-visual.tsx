@@ -114,7 +114,7 @@ export function TechVisual({ className = "" }: { className?: string }) {
           stroke="#777F89"
           strokeOpacity="0.25"
         />
-        <circle cx="392" cy="104" r="18" fill="#F7F8FA" />
+        <circle cx="392" cy="104" r="18" fill="#EBE5D7" />
         <path
           d="M392 90L404 95V106C404 114 399 119 392 122C385 119 380 114 380 106V95L392 90Z"
           fill="none"
@@ -133,8 +133,8 @@ export function TechVisual({ className = "" }: { className?: string }) {
         <rect x="424" y="92" width="104" height="9" rx="4.5" fill="#30343B" opacity="0.85" />
         <rect x="424" y="110" width="76" height="6" rx="3" fill="#777F89" opacity="0.55" />
         <rect x="376" y="144" width="190" height="1" fill="#777F89" opacity="0.2" />
-        <rect x="376" y="162" width="128" height="8" rx="4" fill="#F7F8FA" />
-        <rect x="376" y="180" width="96" height="8" rx="4" fill="#F7F8FA" />
+        <rect x="376" y="162" width="128" height="8" rx="4" fill="#EBE5D7" />
+        <rect x="376" y="180" width="96" height="8" rx="4" fill="#EBE5D7" />
         <rect x="376" y="204" width="112" height="20" rx="10" fill="url(#stvOrange)" />
       </g>
 

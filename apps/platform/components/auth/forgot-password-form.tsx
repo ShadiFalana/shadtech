@@ -33,7 +33,7 @@ export function ForgotPasswordForm() {
 
   return (
     <div className="space-y-4">
-      {sent && <p className="rounded-lg bg-[#FFF3E6] p-3 text-sm">{t.auth.resetLinkSent}</p>}
+      {sent && <p className="rounded-lg bg-success/10 p-3 text-sm text-success">{t.auth.resetLinkSent}</p>}
       <form onSubmit={onSubmit} className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="email">{t.auth.email}</Label>

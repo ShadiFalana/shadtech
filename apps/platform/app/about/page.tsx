@@ -45,7 +45,7 @@ export default async function AboutPage() {
             {values.map((value) => (
               <div
                 key={value}
-                className="rounded-2xl bg-white p-4 font-semibold text-secondary-foreground shadow-sm dark:bg-[#30343B] dark:text-white"
+                className="rounded-2xl bg-card p-4 font-semibold text-secondary-foreground shadow-sm dark:bg-[#30343B] dark:text-white"
               >
                 {value}
               </div>
@@ -79,7 +79,7 @@ function Block({ title, body }: { title: string; body: string }) {
 
 function Card({ title, body }: { title: string; body: string }) {
   return (
-    <div className="rounded-2xl bg-white p-5 shadow-sm dark:bg-[#30343B]">
+    <div className="rounded-2xl bg-card p-5 shadow-sm dark:bg-[#30343B]">
       <h3 className="font-semibold text-foreground dark:text-white">{title}</h3>
       <p className="mt-2 text-sm leading-6 text-muted-foreground">{body}</p>
     </div>

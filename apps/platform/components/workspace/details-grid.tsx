@@ -9,9 +9,9 @@ export type DetailItem = {
 export async function DetailsGrid({ items }: { items: DetailItem[] }) {
   const t = await getServerDictionary();
   return (
-    <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <dl className="grid gap-4 sm:grid-cols-2">
       {items.map((item) => (
-        <div key={item.labelKey} className="rounded-lg border border-[#E4E7EC] p-3 dark:border-white/10">
+        <div key={item.labelKey} className="rounded-lg border border-border p-3 dark:border-white/10">
           <dt className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             {translateKey(t, item.labelKey) ?? item.labelKey}
           </dt>

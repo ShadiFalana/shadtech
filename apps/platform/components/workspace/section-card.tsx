@@ -13,7 +13,7 @@ export async function SectionCard({
 }) {
   const t = await getServerDictionary();
   return (
-    <Card className="border-[#E4E7EC] shadow-sm dark:border-white/10">
+    <Card className="border-border shadow-sm dark:border-white/10">
       <CardHeader>
         <CardTitle className="text-base">{translateKey(t, titleKey) ?? titleKey}</CardTitle>
         {descriptionKey && (

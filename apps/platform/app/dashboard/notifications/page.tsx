@@ -1,4 +1,4 @@
-import { markAllNotificationsRead, markNotificationRead } from "@/actions/notifications";
+import { dismissNotification, markAllNotificationsRead, markNotificationRead } from "@/actions/notifications";
 import { Button } from "@/components/ui/button";
 import { DataTable, type Column } from "@/components/workspace/data-table";
 import { PageHeader } from "@/components/workspace/page-header";
@@ -91,6 +91,11 @@ export default async function NotificationsPage({
               {t.actions.open}
             </Button>
           )}
+          <form action={dismissNotification.bind(null, row.id) as unknown as (formData: FormData) => void}>
+            <Button type="submit" variant="outline" size="sm">
+              {t.common.delete}
+            </Button>
+          </form>
         </div>
       ),
     },

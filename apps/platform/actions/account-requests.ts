@@ -17,8 +17,18 @@ const reviewSchema = z.object({
   decision: z.enum(["APPROVED", "REJECTED"]),
 });
 
+const RETRY_LIMIT = 3;
+
 function customerError(key: string) {
   return { ok: false as const, errorKey: key };
+}
+
+function isSerializationFailure(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const code = (error as { code?: unknown }).code;
+  if (code === "P2034" || code === "P2031") return true;
+  const message = error instanceof Error ? error.message : String(error);
+  return /serialization|deadlock|could not serialize|write conflict/i.test(message);
 }
 
 export async function submitAccountRequest(formData: FormData) {
@@ -62,79 +72,93 @@ export async function reviewAccountRequest(formData: FormData) {
   });
   if (!parsed.success) return customerError("forms.validationError");
 
-  const request = await prisma.accountRequest.findUnique({
-    where: { id: parsed.data.requestId },
-    include: { user: { select: { id: true, email: true, role: true } } },
-  });
-  if (!request) return customerError("errors.notFound");
-  if (request.status !== "PENDING") return customerError("admin.requestNotPending");
-  // The public request form cannot ask for SUPER_ADMIN, so that old enum check was dead.
-  // Every requestable role is privileged staff; only a Super Admin may grant one.
-  if (
-    parsed.data.decision === "APPROVED" &&
-    staffRoles.includes(request.requestedRole) &&
-    actorRole !== "SUPER_ADMIN"
-  ) {
-    return customerError("admin.cannotGrantSuperAdmin");
-  }
-
+  const { requestId, decision } = parsed.data;
   const reviewedAt = new Date();
-  if (parsed.data.decision === "APPROVED") {
-    await prisma.$transaction([
-      prisma.user.update({
-        where: { id: request.userId },
-        data: { role: request.requestedRole },
-      }),
-      prisma.accountRequest.update({
-        where: { id: request.id },
-        data: {
-          status: "APPROVED",
-          reviewedById: session.user.id,
-          reviewedAt,
-        },
-      }),
-      ...(staffRoles.includes(request.requestedRole)
-        ? [
-            prisma.employeeProfile.upsert({
-              where: { userId: request.userId },
-              update: {},
-              create: { userId: request.userId },
-            }),
-          ]
-        : []),
-      prisma.session.deleteMany({ where: { userId: request.userId } }),
-      writeAudit({
-        actorId: session.user.id,
-        action: "account_request.approve",
-        entity: "accountRequest",
-        entityId: request.id,
-        details: `${request.user.email} -> ${request.requestedRole}`,
-      }),
-    ]);
-  } else {
-    await prisma.accountRequest.update({
-      where: { id: request.id },
-      data: {
-        status: "REJECTED",
-        reviewedById: session.user.id,
-        reviewedAt,
-      },
-    });
-    await writeAudit({
-      actorId: session.user.id,
-      action: "account_request.reject",
-      entity: "accountRequest",
-      entityId: request.id,
-      details: request.user.email,
-    });
-  }
 
-  revalidatePath("/admin/account-requests");
-  revalidatePath("/admin/users");
-  revalidatePath("/super-admin/users");
-  revalidatePath("/dashboard");
-  return {
-    ok: true as const,
-    errorKey: parsed.data.decision === "APPROVED" ? "admin.requestApproved" : "admin.requestRejected",
-  };
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      // The authoritative re-read, the conditional claim and every dependent
+      // effect share one Serializable transaction. A second reviewer either
+      // sees a non-PENDING row or loses the conditional update.
+      const outcome = await prisma.$transaction(
+        async (tx) => {
+          const request = await tx.accountRequest.findUnique({
+            where: { id: requestId },
+            include: { user: { select: { id: true, email: true, role: true } } },
+          });
+          if (!request) return { ok: false as const, errorKey: "errors.notFound" };
+          if (request.status !== "PENDING") {
+            return { ok: false as const, errorKey: "admin.requestNotPending" };
+          }
+
+          // Every requestable role is privileged staff; only a Super Admin may grant one.
+          if (
+            decision === "APPROVED" &&
+            staffRoles.includes(request.requestedRole) &&
+            actorRole !== "SUPER_ADMIN"
+          ) {
+            return { ok: false as const, errorKey: "admin.cannotGrantSuperAdmin" };
+          }
+
+          const claimed = await tx.accountRequest.updateMany({
+            where: { id: request.id, status: "PENDING" },
+            data: {
+              status: decision,
+              reviewedById: session.user.id,
+              reviewedAt,
+            },
+          });
+          if (claimed.count !== 1) {
+            return { ok: false as const, errorKey: "admin.requestNotPending" };
+          }
+
+          if (decision === "APPROVED") {
+            await tx.user.update({
+              where: { id: request.userId },
+              data: { role: request.requestedRole },
+            });
+            if (staffRoles.includes(request.requestedRole)) {
+              await tx.employeeProfile.upsert({
+                where: { userId: request.userId },
+                update: {},
+                create: { userId: request.userId },
+              });
+            }
+            await tx.session.deleteMany({ where: { userId: request.userId } });
+          }
+
+          await writeAudit(
+            {
+              actorId: session.user.id,
+              action: decision === "APPROVED" ? "account_request.approve" : "account_request.reject",
+              entity: "accountRequest",
+              entityId: request.id,
+              details:
+                decision === "APPROVED"
+                  ? `${request.user.email} -> ${request.requestedRole}`
+                  : request.user.email,
+            },
+            tx,
+          );
+
+          return { ok: true as const };
+        },
+        { isolationLevel: "Serializable" },
+      );
+
+      if (!outcome.ok) return customerError(outcome.errorKey);
+
+      revalidatePath("/admin/account-requests");
+      revalidatePath("/admin/users");
+      revalidatePath("/super-admin/users");
+      revalidatePath("/dashboard");
+      return {
+        ok: true as const,
+        errorKey: decision === "APPROVED" ? "admin.requestApproved" : "admin.requestRejected",
+      };
+    } catch (error) {
+      if (isSerializationFailure(error) && attempt < RETRY_LIMIT) continue;
+      return customerError("common.error");
+    }
+  }
 }

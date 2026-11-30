@@ -24,7 +24,7 @@ export default async function IndustriesPage() {
         <PageHeader titleKey="nav.industries" />
         <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {industries.map((industry) => (
-            <Card key={industry.id} className="border-[#E4E7EC] shadow-sm dark:border-white/10">
+            <Card key={industry.id} className="border-border shadow-sm dark:border-white/10">
               <CardHeader>
                 <CardTitle className="text-lg">{industry.name}</CardTitle>
               </CardHeader>

@@ -3,6 +3,7 @@
 import { useLanguage } from "@/components/providers/language-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Sparkles } from "lucide-react";
 import { useState } from "react";
 
 type Message = { role: "user" | "assistant"; content: string };
@@ -56,26 +57,38 @@ export function AIChat() {
         aria-relevant="additions"
         aria-label={t.support.aiAssistant}
         aria-busy={pending}
-        className="h-80 space-y-3 overflow-y-auto rounded-lg border border-[#E4E7EC] p-3 dark:border-white/10"
+        className="h-80 space-y-3 overflow-y-auto rounded-xl border border-border bg-background/40 p-3"
       >
-        {messages.length === 0 && <p className="text-sm text-muted-foreground">{t.common.noData}</p>}
+        {messages.length === 0 && (
+          <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
+            <span className="grid size-10 place-items-center rounded-xl brand-gradient text-white" aria-hidden="true">
+              <Sparkles className="size-5" />
+            </span>
+            <p className="text-sm text-muted-foreground">{t.common.noData}</p>
+          </div>
+        )}
         {messages.map((message, index) => (
           <div
             key={`${message.role}-${index}-${message.content.slice(0, 12)}`}
-            className={`rounded-lg p-3 text-sm ${
+            className={`message-enter rounded-2xl border p-3 text-sm ${
               message.role === "user"
-                ? "ms-8 bg-[#F7F8FA] dark:bg-white/10"
-                : "me-8 bg-[#FFF3E6] dark:bg-[#F79432]/10"
+                ? "ms-8 border-primary/20 bg-message-out text-foreground rounded-end-md"
+                : "me-8 border-border bg-ai-surface text-foreground rounded-start-md"
             }`}
           >
-            <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              {message.role === "user" ? t.support.reply : t.support.aiAssistant}
+            <p className="mb-1 text-xs font-semibold text-[#F79432]">
+              {message.role === "user" ? t.support.reply : t.chat.assistantName}
             </p>
-            <p className="whitespace-pre-wrap">{message.content}</p>
+            <p className="whitespace-pre-wrap leading-6">{message.content}</p>
           </div>
         ))}
         {pending && (
-          <p role="status" className="text-sm text-muted-foreground">
+          <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+            <span className="flex gap-1" aria-hidden="true">
+              <span className="typing-dot size-1.5 rounded-full bg-[#F79432]" />
+              <span className="typing-dot size-1.5 rounded-full bg-[#FFB15C]" />
+              <span className="typing-dot size-1.5 rounded-full bg-[#F79432]" />
+            </span>
             {t.common.loading}
           </p>
         )}
@@ -87,8 +100,9 @@ export function AIChat() {
           onChange={(event) => setInput(event.target.value)}
           placeholder={t.forms.message}
           aria-label={t.forms.message}
+          className="h-10"
         />
-        <Button type="submit" disabled={pending || !input.trim()}>
+        <Button type="submit" disabled={pending || !input.trim()} className="bg-primary text-primary-foreground hover:brightness-110">
           {t.forms.send}
         </Button>
       </form>

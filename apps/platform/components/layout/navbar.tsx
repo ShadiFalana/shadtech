@@ -85,7 +85,7 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 px-3 pt-3 sm:px-4">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 rounded-full border border-black/5 bg-white/95 px-3 shadow-[0_12px_40px_rgba(32,36,42,0.1)] backdrop-blur-xl dark:border-white/10 dark:bg-[#24272D]/95 sm:px-5">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 rounded-full border border-black/5 bg-card/95 px-3 shadow-[0_12px_40px_rgba(32,36,42,0.1)] backdrop-blur-xl dark:border-white/10 dark:bg-[#24272D]/95 sm:px-5">
         <Link href="/" aria-label={t.brand.name} className="shrink-0 rounded-full focus-brand">
           <Logo />
         </Link>
@@ -96,7 +96,7 @@ export function Navbar() {
               <DropdownMenu key={item.href}>
                 <DropdownMenuTrigger
                   className={cn(
-                    "inline-flex items-center gap-1 rounded-full px-2.5 py-2 text-sm font-medium transition-colors hover:bg-[#F7F8FA] dark:hover:bg-[#30343B]",
+                    "inline-flex items-center gap-1 rounded-full px-2.5 py-2 text-sm font-medium transition-colors hover:bg-surface-muted dark:hover:bg-[#30343B]",
                     isActive(pathname, item.href)
                       ? "text-[#F79432]"
                       : "text-secondary-foreground dark:text-white/85",
@@ -127,7 +127,7 @@ export function Navbar() {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "rounded-full px-2.5 py-2 text-sm font-medium transition-colors hover:bg-[#F7F8FA] dark:hover:bg-[#30343B]",
+                  "rounded-full px-2.5 py-2 text-sm font-medium transition-colors hover:bg-surface-muted dark:hover:bg-[#30343B]",
                   isActive(pathname, item.href)
                     ? "text-[#F79432]"
                     : "text-secondary-foreground dark:text-white/85",
@@ -171,7 +171,7 @@ export function Navbar() {
 
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
             <SheetTrigger
-              className="inline-flex size-10 items-center justify-center rounded-full text-foreground transition-colors hover:bg-[#F7F8FA] dark:text-white dark:hover:bg-[#30343B] xl:hidden"
+              className="inline-flex size-10 items-center justify-center rounded-full text-foreground transition-colors hover:bg-surface-muted dark:text-white dark:hover:bg-[#30343B] xl:hidden"
               aria-label={t.nav.main}
             >
               <Menu className="size-5" aria-hidden="true" />
@@ -196,7 +196,7 @@ export function Navbar() {
                           href={item.href}
                           onClick={closeMobile}
                           className={cn(
-                            "block rounded-xl px-3 py-3 text-base font-medium transition-colors hover:bg-[#F7F8FA] dark:hover:bg-[#30343B]",
+                            "block rounded-xl px-3 py-3 text-base font-medium transition-colors hover:bg-surface-muted dark:hover:bg-[#30343B]",
                             isActive(pathname, item.href)
                               ? "text-[#F79432]"
                               : "text-secondary-foreground dark:text-white/85",
@@ -213,7 +213,7 @@ export function Navbar() {
                             href={item.href}
                             onClick={closeMobile}
                             className={cn(
-                              "flex-1 rounded-xl px-3 py-3 text-base font-medium transition-colors hover:bg-[#F7F8FA] dark:hover:bg-[#30343B]",
+                              "flex-1 rounded-xl px-3 py-3 text-base font-medium transition-colors hover:bg-surface-muted dark:hover:bg-[#30343B]",
                               isActive(pathname, item.href)
                                 ? "text-[#F79432]"
                                 : "text-secondary-foreground dark:text-white/85",
@@ -227,7 +227,7 @@ export function Navbar() {
                             aria-expanded={expanded === item.href}
                             aria-controls={menuId}
                             aria-label={`${t.nav.viewAll} ${item.label}`}
-                            className="flex size-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-[#F7F8FA] dark:hover:bg-[#30343B]"
+                            className="flex size-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-surface-muted dark:hover:bg-[#30343B]"
                           >
                             <ChevronDown
                               className={cn(
@@ -245,7 +245,7 @@ export function Navbar() {
                                 key={entry.href}
                                 href={entry.href}
                                 onClick={closeMobile}
-                                className="block rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-[#F7F8FA] hover:text-[#F79432] dark:text-white/60 dark:hover:bg-[#30343B]"
+                                className="block rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-surface-muted hover:text-[#F79432] dark:text-white/60 dark:hover:bg-[#30343B]"
                               >
                                 {entry.label}
                               </Link>
@@ -260,7 +260,7 @@ export function Navbar() {
                   <Link href="/request-quote" onClick={closeMobile}>
                     <Button
                       variant="outline"
-                      className="h-11 w-full rounded-full border-[#F79432] text-[#F79432] hover:bg-[#F7F8FA] hover:text-[#F79432] dark:hover:bg-[#30343B]"
+                      className="h-11 w-full rounded-full border-[#F79432] text-[#F79432] hover:bg-surface-muted hover:text-[#F79432] dark:hover:bg-[#30343B]"
                     >
                       {t.nav.requestQuote}
                     </Button>

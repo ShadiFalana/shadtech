@@ -78,7 +78,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
             return (
               <Card
                 key={product.id}
-                className="st-card-lift flex flex-col overflow-hidden border-[#777F89]/25 bg-white shadow-sm dark:bg-[#30343B]/40"
+                className="st-card-lift flex flex-col overflow-hidden border-border/70 bg-card shadow-sm dark:bg-[#30343B]/40"
               >
                 <CardHeader>
                   <p className="text-xs font-semibold uppercase tracking-wider text-[#F79432]">
@@ -90,7 +90,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
                 <CardContent className="flex flex-1 flex-col gap-4 text-sm text-muted-foreground dark:text-white/65">
                   <p className="leading-6">{description}</p>
 
-                  <details className="rounded-2xl border border-[#777F89]/25 bg-[#F7F8FA] p-4 dark:bg-[#24272D]/60">
+                  <details className="rounded-2xl border border-border/70 bg-surface-muted p-4 dark:bg-[#24272D]/60">
                     <summary className="cursor-pointer text-sm font-semibold text-foreground dark:text-white">
                       {t.public.productDetails}
                     </summary>
@@ -142,7 +142,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
 
 function EnglishBadge({ label }: { label: string }) {
   return (
-    <span className="w-fit rounded-full bg-[#F7F8FA] px-2.5 py-1 text-xs font-semibold text-muted-foreground dark:bg-[#24272D] dark:text-white/70">
+    <span className="w-fit rounded-full bg-surface-muted px-2.5 py-1 text-xs font-semibold text-muted-foreground dark:bg-[#24272D] dark:text-white/70">
       {label}
     </span>
   );

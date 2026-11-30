@@ -1,7 +1,7 @@
 import { requirePermission } from "@/lib/session";
 import { prisma } from "@/lib/db";
-import { createProblem, deleteProblem } from "@/actions/admin-itsm";
-import { AdminDeleteForm, AdminForm } from "@/components/admin/admin-form";
+import { createProblem, deleteProblem, resolveProblem, startProblem } from "@/actions/admin-itsm";
+import { AdminActionForm, AdminDeleteForm, AdminForm } from "@/components/admin/admin-form";
 import { AdminResourcePage } from "@/components/admin/admin-resource-page";
 import { StatusBadge } from "@/components/workspace/status-badge";
 import { formatDate } from "@/lib/format";
@@ -44,7 +44,21 @@ export default async function AdminProblemsPage() {
           cell: (row) => <StatusBadge value={row.priority} kind="priority" />,
         },
         { key: "createdAt", headerKey: "common.createdAt", cell: (row) => formatDate(row.createdAt, locale) },
-        { key: "actions", headerKey: "common.actions", cell: (row) => <AdminDeleteForm action={deleteProblem} id={row.id} /> },
+        {
+          key: "actions",
+          headerKey: "common.actions",
+          cell: (row) => (
+            <div className="flex flex-wrap items-center gap-2">
+              {row.status === "OPEN" ? (
+                <AdminActionForm action={startProblem} id={row.id} labelKey="statuses.IN_PROGRESS" />
+              ) : null}
+              {row.status === "IN_PROGRESS" ? (
+                <AdminActionForm action={resolveProblem} id={row.id} labelKey="statuses.RESOLVED" />
+              ) : null}
+              <AdminDeleteForm action={deleteProblem} id={row.id} />
+            </div>
+          ),
+        },
       ]}
     />
   );

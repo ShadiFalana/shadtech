@@ -1,4 +1,3 @@
-import { SupportChat } from "@/components/ai/support-chat";
 import { Footer } from "@/components/layout/footer";
 import { Navbar } from "@/components/layout/navbar";
 import { integrationIsConfigured } from "@/lib/integrations";
@@ -7,7 +6,6 @@ import { MessageCircle } from "lucide-react";
 
 export async function PublicShell({ children }: { children: React.ReactNode }) {
   const t = await getServerDictionary();
-  const assistantEnabled = integrationIsConfigured("openRouter");
 
   const publicWhatsapp = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "";
   const publicPhone = process.env.NEXT_PUBLIC_CONTACT_PHONE ?? "";
@@ -15,16 +13,16 @@ export async function PublicShell({ children }: { children: React.ReactNode }) {
   const whatsappEnabled = integrationIsConfigured("whatsapp") && whatsappDigits.length >= 8;
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F7F8FA] text-foreground dark:bg-[#20242A] dark:text-white">
+    <div className="flex min-h-screen flex-col bg-background text-foreground dark:bg-[#20242A] dark:text-white">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-[#24272D] focus:shadow-lg"
+      >
+        Skip to content
+      </a>
       <Navbar />
-      <main className="flex-1">{children}</main>
+      <main id="main-content" className="flex-1">{children}</main>
       <Footer />
-
-      {assistantEnabled && (
-        <div className={whatsappEnabled ? "st-has-whatsapp" : undefined}>
-          <SupportChat />
-        </div>
-      )}
 
       {whatsappEnabled && (
         <div className="fixed bottom-4 z-50 ltr:right-4 rtl:left-4">

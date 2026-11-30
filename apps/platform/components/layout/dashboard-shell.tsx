@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useMemo, useState, useSyncExternalStore, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import {
   Activity,
   AlertTriangle,
@@ -61,6 +61,7 @@ import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { markAllNotificationsRead, markNotificationRead } from "@/actions/notifications";
 import { signOut } from "@/lib/auth-client";
+import { usePerUserStoredState } from "@/lib/client-user-state";
 import { translateKey } from "@/lib/dictionaries";
 import {
   findNavItem,
@@ -108,10 +109,13 @@ const iconMap: Record<NavIcon, LucideIcon> = {
 };
 
 export type WorkspaceUser = {
+  id?: string | null;
   name?: string | null;
   email?: string | null;
   role?: string | null;
   image?: string | null;
+  grantedPermissions?: readonly string[] | null;
+  revokedPermissions?: readonly string[] | null;
 };
 
 export type WorkspaceNotification = {
@@ -123,54 +127,10 @@ export type WorkspaceNotification = {
   createdAt: string;
 };
 
-const collapsedKey = "shadtech-sidebar-collapsed";
-const collapsedListeners = new Set<() => void>();
-let cachedCollapsed: boolean | null = null;
+const COLLAPSED_STORAGE_PREFIX = "shadtech-sidebar-collapsed";
 
-function readCollapsed() {
-  if (typeof window === "undefined") return false;
-  try {
-    return window.localStorage.getItem(collapsedKey) === "true";
-  } catch {
-    return false;
-  }
-}
-
-function subscribeCollapsed(listener: () => void) {
-  collapsedListeners.add(listener);
-  const handleStorage = () => {
-    cachedCollapsed = readCollapsed();
-    listener();
-  };
-  if (typeof window !== "undefined") {
-    window.addEventListener("storage", handleStorage);
-  }
-  cachedCollapsed = readCollapsed();
-  return () => {
-    collapsedListeners.delete(listener);
-    if (typeof window !== "undefined") {
-      window.removeEventListener("storage", handleStorage);
-    }
-    if (collapsedListeners.size === 0) cachedCollapsed = null;
-  };
-}
-
-function getCollapsedSnapshot() {
-  return cachedCollapsed ?? false;
-}
-
-function getCollapsedServerSnapshot() {
-  return false;
-}
-
-function setCollapsedValue(value: boolean) {
-  cachedCollapsed = value;
-  try {
-    window.localStorage.setItem(collapsedKey, String(value));
-  } catch {
-    // Storage may be unavailable; the sidebar still collapses for this session.
-  }
-  collapsedListeners.forEach((listener) => listener());
+function parseCollapsed(raw: string): boolean {
+  return raw === "true";
 }
 
 function safeHref(href?: string | null, fallback = "/") {
@@ -200,7 +160,13 @@ export function DashboardShell({
   const router = useRouter();
   const { t, dir } = useLanguage();
   const meta = workspaceMeta[workspace];
-  const collapsed = useSyncExternalStore(subscribeCollapsed, getCollapsedSnapshot, getCollapsedServerSnapshot);
+  const [collapsed, setCollapsed] = usePerUserStoredState<boolean>(
+    COLLAPSED_STORAGE_PREFIX,
+    user?.id,
+    false,
+    parseCollapsed,
+    "local",
+  );
   const [navQuery, setNavQuery] = useState("");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [previousPathname, setPreviousPathname] = useState(pathname);
@@ -212,11 +178,11 @@ export function DashboardShell({
   }
 
   function toggleCollapsed() {
-    setCollapsedValue(!collapsed);
+    setCollapsed(!collapsed);
   }
 
   const groups = useMemo(() => {
-    const source = getWorkspaceNav(workspace, user?.role);
+    const source = getWorkspaceNav(workspace, user);
     const needle = navQuery.trim().toLowerCase();
     if (!needle) return source;
     return source
@@ -227,11 +193,11 @@ export function DashboardShell({
         ),
       }))
       .filter((group) => group.items.length > 0);
-  }, [navQuery, t, user?.role, workspace]);
+  }, [navQuery, t, user, workspace]);
 
   const resolvedTitle = (titleKey ? translateKey(t, titleKey) : undefined) ?? translateKey(t, meta.titleKey) ?? t.portal.title;
   const unreadCount = notifications.filter((entry) => !entry.isRead).length;
-  const currentItem = findNavItem(workspace, pathname, user?.role);
+  const currentItem = findNavItem(workspace, pathname, user);
   const breadcrumbLabel = currentItem
     ? translateKey(t, currentItem.labelKey) ?? currentItem.labelKey
     : pathname.split("/").filter(Boolean).pop()?.replace(/-/g, " ") ?? resolvedTitle;
@@ -240,7 +206,6 @@ export function DashboardShell({
     startTransition(async () => {
       await signOut();
       router.push(`/auth/${meta.login}/login`);
-      router.refresh();
     });
   }
 
@@ -356,10 +321,16 @@ export function DashboardShell({
   );
 
   return (
-    <div className="flex min-h-screen bg-brand-canvas text-brand-ink dark:bg-brand-ink dark:text-white">
+    <div className="flex min-h-screen bg-background text-brand-ink dark:bg-brand-ink dark:text-white">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-[#24272D] focus:shadow-lg"
+      >
+        {t.shell.skipToContent}
+      </a>
       <aside
         className={cn(
-          "brand-gradient hidden shrink-0 border-e border-white/10 p-3 transition-[width] duration-200 md:flex md:flex-col",
+          "brand-gradient hidden shrink-0 border-e border-white/10 p-3 transition-[width] duration-200 md:sticky md:top-0 md:h-screen md:overflow-hidden md:flex md:flex-col",
           collapsed ? "w-20" : "w-72",
         )}
       >
@@ -367,12 +338,12 @@ export function DashboardShell({
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-40 border-b border-border bg-white/95 backdrop-blur dark:bg-brand-charcoal/95">
+        <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur dark:bg-brand-charcoal/95">
           <div className="flex h-16 items-center gap-3 px-4 sm:px-6">
             <div className="flex items-center gap-2 md:hidden">
               <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
                 <SheetTrigger
-                  className="inline-flex size-9 items-center justify-center rounded-full hover:bg-brand-canvas dark:hover:bg-white/10"
+                  className="inline-flex size-9 items-center justify-center rounded-full hover:bg-surface-muted dark:hover:bg-white/10"
                   aria-label={t.nav.main}
                 >
                   <Menu className="size-5" />
@@ -382,7 +353,7 @@ export function DashboardShell({
                   {sidebar(true)}
                 </SheetContent>
               </Sheet>
-              <Link href="/" className="flex size-9 items-center justify-center rounded-full hover:bg-brand-canvas dark:hover:bg-white/10" aria-label={t.nav.home}>
+              <Link href="/" className="flex size-9 items-center justify-center rounded-full hover:bg-surface-muted dark:hover:bg-white/10" aria-label={t.nav.home}>
                 <Home className="size-4" />
               </Link>
             </div>
@@ -399,14 +370,14 @@ export function DashboardShell({
             <div className="flex items-center gap-1 sm:gap-2">
               <Link
                 href={meta.searchHref}
-                className="hidden h-9 items-center gap-2 rounded-full px-3 text-sm text-muted-foreground hover:bg-brand-canvas dark:hover:bg-white/10 lg:inline-flex"
+                className="hidden h-9 items-center gap-2 rounded-full px-3 text-sm text-muted-foreground hover:bg-surface-muted dark:hover:bg-white/10 lg:inline-flex"
               >
                 <Search className="size-4" />
                 <span>{t.common.search}</span>
               </Link>
               <Link
                 href={meta.searchHref}
-                className="inline-flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-brand-canvas dark:hover:bg-white/10 lg:hidden"
+                className="inline-flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-surface-muted dark:hover:bg-white/10 lg:hidden"
                 aria-label={t.common.search}
               >
                 <Search className="size-4" />
@@ -414,7 +385,7 @@ export function DashboardShell({
 
               <DropdownMenu>
                 <DropdownMenuTrigger
-                  className="relative inline-flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-brand-canvas dark:hover:bg-white/10"
+                  className="relative inline-flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-surface-muted dark:hover:bg-white/10"
                   aria-label={t.shell.openNotifications}
                 >
                   <Bell className="size-4" />
@@ -484,7 +455,7 @@ export function DashboardShell({
 
               <DropdownMenu>
                 <DropdownMenuTrigger
-                  className="flex items-center gap-2 rounded-full p-1 hover:bg-brand-canvas dark:hover:bg-white/10"
+                  className="flex items-center gap-2 rounded-full p-1 hover:bg-surface-muted dark:hover:bg-white/10"
                   aria-label={t.shell.userMenu}
                 >
                   <span className="flex size-8 items-center justify-center rounded-full bg-brand-charcoal text-xs font-bold text-white dark:bg-brand-orange dark:text-brand-ink">
@@ -522,7 +493,7 @@ export function DashboardShell({
           </div>
         </header>
 
-        <main className="min-w-0 flex-1">
+        <main id="main-content" className="min-w-0 flex-1">
           <div className="section-shell py-6 sm:py-8">{children}</div>
         </main>
       </div>

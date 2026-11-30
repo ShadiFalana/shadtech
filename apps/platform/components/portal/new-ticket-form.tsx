@@ -2,8 +2,11 @@
 
 import { createTicket } from "@/actions/tickets";
 import { useLanguage } from "@/components/providers/language-provider";
+import { usePerUserStoredState } from "@/lib/client-user-state";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import Image from "next/image";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -15,11 +18,11 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { translateKey } from "@/lib/dictionaries";
 import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 const priorities = ["LOW", "MEDIUM", "HIGH", "CRITICAL"] as const;
-const draftKey = "shadtech.new-ticket.draft";
+const DRAFT_STORAGE_PREFIX = "shadtech.new-ticket.draft";
 
 type Draft = {
   subject: string;
@@ -34,33 +37,8 @@ const emptyDraft: Draft = { subject: "", category: "", priority: "MEDIUM", descr
 
 type DraftSnapshot = { values: Draft; step: number };
 
-const draftListeners = new Set<() => void>();
-let cachedDraft: DraftSnapshot | null = null;
-
-function subscribeDraft(listener: () => void) {
-  draftListeners.add(listener);
-  const handleStorage = () => {
-    cachedDraft = readDraft();
-    listener();
-  };
-  if (typeof window !== "undefined") {
-    window.addEventListener("storage", handleStorage);
-  }
-  cachedDraft = readDraft();
-  return () => {
-    draftListeners.delete(listener);
-    if (typeof window !== "undefined") {
-      window.removeEventListener("storage", handleStorage);
-    }
-    if (draftListeners.size === 0) cachedDraft = null;
-  };
-}
-
-function readDraft(): DraftSnapshot | null {
-  if (typeof window === "undefined") return null;
+function parseDraft(raw: string): DraftSnapshot | null {
   try {
-    const raw = window.sessionStorage.getItem(draftKey);
-    if (!raw) return null;
     const saved = JSON.parse(raw) as Partial<Draft> & { step?: number };
     return {
       values: {
@@ -79,44 +57,42 @@ function readDraft(): DraftSnapshot | null {
   }
 }
 
-function getDraftSnapshot() {
-  return cachedDraft;
-}
+type ServiceOption = {
+  id: string;
+  name: string;
+  slug: string;
+  shortDescription: string | null;
+  description: string;
+  price: number | null;
+  currency: string;
+  category: { name: string; slug: string } | null;
+};
 
-function getDraftServerSnapshot() {
-  return null;
-}
-
-function saveDraft(snapshot: DraftSnapshot) {
-  cachedDraft = snapshot;
-  try {
-    window.sessionStorage.setItem(draftKey, JSON.stringify(snapshot));
-  } catch {
-    // Storage is optional; in-memory state is still preserved between steps.
-  }
-  draftListeners.forEach((listener) => listener());
-}
-
-function clearDraft() {
-  cachedDraft = null;
-  try {
-    window.sessionStorage.removeItem(draftKey);
-  } catch {
-    // Ignore storage failures after a successful submission.
-  }
-  draftListeners.forEach((listener) => listener());
-}
-
-export function NewTicketForm() {
+export function NewTicketForm({
+  services = [],
+  userId,
+}: {
+  services?: ServiceOption[];
+  userId?: string | null;
+}) {
   const { t } = useLanguage();
   const router = useRouter();
-  const savedDraft = useSyncExternalStore(subscribeDraft, getDraftSnapshot, getDraftServerSnapshot);
+  const [savedDraft, setDraft] = usePerUserStoredState<DraftSnapshot | null>(
+    DRAFT_STORAGE_PREFIX,
+    userId,
+    null,
+    parseDraft,
+    "session",
+  );
   const [appliedDraft, setAppliedDraft] = useState<DraftSnapshot | null>(null);
   const [step, setStep] = useState(0);
   const [values, setValues] = useState<Draft>(emptyDraft);
   const [errors, setErrors] = useState<Partial<Record<DraftField, string>>>({});
   const [serverError, setServerError] = useState("");
   const [pending, setPending] = useState(false);
+  const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [subjectChoice, setSubjectChoice] = useState<string>("custom");
 
   if (savedDraft && savedDraft !== appliedDraft) {
     setAppliedDraft(savedDraft);
@@ -142,9 +118,48 @@ export function NewTicketForm() {
   function update(field: DraftField, value: string) {
     const nextValues = { ...values, [field]: value };
     setValues(nextValues);
-    saveDraft({ values: nextValues, step });
+    setDraft({ values: nextValues, step });
     setErrors((current) => ({ ...current, [field]: undefined }));
     setServerError("");
+  }
+
+  function selectService(service: ServiceOption) {
+    setSelectedServiceId(service.id);
+    setSubjectChoice(service.id);
+    const nextValues: Draft = {
+      ...values,
+      subject: service.name,
+      category: service.category?.name ?? service.slug,
+      description: service.shortDescription || service.description || values.description,
+    };
+    setValues(nextValues);
+    setDraft({ values: nextValues, step: 0 });
+    setErrors({});
+    setServerError("");
+  }
+
+  function selectCustomSubject() {
+    setSubjectChoice("custom");
+    setSelectedServiceId(null);
+    const nextValues = { ...values, subject: "", category: "", description: "" };
+    setValues(nextValues);
+    setDraft({ values: nextValues, step: 0 });
+    setErrors({});
+    setServerError("");
+  }
+
+  function clearService() {
+    selectCustomSubject();
+  }
+
+  function openForm(service?: ServiceOption) {
+    if (service) {
+      selectService(service);
+    } else {
+      clearService();
+    }
+    setStep(0);
+    setDialogOpen(true);
   }
 
   function validateStep(): boolean {
@@ -168,7 +183,7 @@ export function NewTicketForm() {
     if (!validateStep()) return;
     const nextStep = Math.min(4, step + 1);
     setStep(nextStep);
-    saveDraft({ values, step: nextStep });
+    setDraft({ values, step: nextStep });
   }
 
   function goBack() {
@@ -176,7 +191,7 @@ export function NewTicketForm() {
     setServerError("");
     const nextStep = Math.max(0, step - 1);
     setStep(nextStep);
-    saveDraft({ values, step: nextStep });
+    setDraft({ values, step: nextStep });
   }
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -195,7 +210,7 @@ export function NewTicketForm() {
     const result = await createTicket(formData);
     setPending(false);
     if (result.ok) {
-      clearDraft();
+      setDraft(null);
       toast.success(t.common.success);
       router.push(`/dashboard/tickets/${result.id}`);
       router.refresh();
@@ -223,7 +238,74 @@ export function NewTicketForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} aria-busy={pending} className="max-w-2xl space-y-4">
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-semibold text-foreground dark:text-white">{t.portal.newTicket}</h2>
+        <Button type="button" onClick={() => openForm()}>
+          {t.common.create}
+        </Button>
+      </div>
+      {services.length > 0 ? (
+        <section className="space-y-3">
+          <h2 className="text-sm font-semibold text-foreground dark:text-white">
+            {t.portal.selectService ?? t.forms.service}
+          </h2>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {services.map((service) => {
+              const selected = selectedServiceId === service.id;
+              return (
+                <button
+                  key={service.id}
+                  type="button"
+                  onClick={() => openForm(service)}
+                  className={`rounded-xl border p-4 text-start transition-colors ${
+                    selected
+                      ? "border-brand-orange bg-brand-orange/10"
+                      : "border-border hover:border-brand-orange/60 dark:border-white/10"
+                  }`}
+                >
+                  <Image
+                    src={`/images/services/${service.category?.slug ?? "general"}.svg`}
+                    alt={service.name}
+                    width={64}
+                    height={64}
+                    className="mb-3 h-16 w-16 rounded-lg object-cover"
+                  />
+                  <p className="font-semibold text-foreground dark:text-white">{service.name}</p>
+                  {service.category?.name ? (
+                    <p className="mt-0.5 text-xs text-muted-foreground">{service.category.name}</p>
+                  ) : null}
+                  {service.shortDescription || service.description ? (
+                    <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">
+                      {service.shortDescription || service.description}
+                    </p>
+                  ) : null}
+                  {service.price ? (
+                    <p className="mt-2 text-xs font-medium text-brand-orange">
+                      {service.price} {service.currency}
+                    </p>
+                  ) : null}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => openForm()}
+              className="rounded-xl border border-dashed border-border p-4 text-start text-sm text-muted-foreground hover:border-brand-orange/60 dark:border-white/10"
+            >
+              {t.portal.customRequest ?? t.common.other}
+            </button>
+          </div>
+        </section>
+      ) : null}
+
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+          <DialogHeader>
+            <DialogTitle className="text-xl">{t.portal.newTicket}</DialogTitle>
+            <DialogDescription>{t.portal.newTicketDescription ?? t.common.description}</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={onSubmit} aria-busy={pending} className="space-y-5">
       <nav aria-label={t.common.timeline}>
         <ol className="flex flex-wrap gap-2 text-xs">
           {stepLabels.map((label, index) => (
@@ -233,7 +315,7 @@ export function NewTicketForm() {
               className={`rounded-full border px-2.5 py-1 ${
                 index === step
                   ? "border-brand-orange bg-brand-orange/10 font-semibold text-brand-ink dark:text-[#FFB15C]"
-                  : "border-[#E4E7EC] text-muted-foreground dark:border-white/10"
+                  : "border-border text-muted-foreground dark:border-white/10"
               }`}
             >
               <span className="me-1 tabular-nums">{index + 1}</span>
@@ -249,15 +331,46 @@ export function NewTicketForm() {
       {step === 0 && (
         <div className="space-y-1.5">
           <Label htmlFor={fieldIds.subject}>{t.forms.subject}</Label>
-          <Input
-            id={fieldIds.subject}
-            name="subject"
-            value={values.subject}
-            onChange={(event) => update("subject", event.target.value)}
-            required
-            aria-invalid={Boolean(errors.subject)}
-            aria-describedby={describedBy("subject")}
-          />
+          <Select
+            value={subjectChoice}
+            onValueChange={(value) => {
+              if (!value) return;
+              if (value === "custom") {
+                selectCustomSubject();
+              } else {
+                const service = services.find((s) => s.id === value);
+                if (service) selectService(service);
+              }
+            }}
+            items={{
+              ...Object.fromEntries(services.map((service) => [service.id, service.name])),
+              custom: t.portal.customRequest ?? t.common.other,
+            }}
+          >
+            <SelectTrigger id={fieldIds.subject} aria-describedby={describedBy("subject")}>
+              <SelectValue placeholder={t.forms.subject} />
+            </SelectTrigger>
+            <SelectContent>
+              {services.map((service) => (
+                <SelectItem key={service.id} value={service.id}>
+                  {service.name}
+                </SelectItem>
+              ))}
+              <SelectItem value="custom">{t.portal.customRequest ?? t.common.other}</SelectItem>
+            </SelectContent>
+          </Select>
+          {subjectChoice === "custom" ? (
+            <Input
+              id={`${fieldIds.subject}-custom`}
+              name="subject"
+              value={values.subject}
+              onChange={(event) => update("subject", event.target.value)}
+              required
+              placeholder={t.forms.subject}
+              aria-invalid={Boolean(errors.subject)}
+              aria-describedby={describedBy("subject")}
+            />
+          ) : null}
           <p id={`${fieldIds.subject}-help`} className="text-xs text-muted-foreground">
             {fieldHelp("subject")}
           </p>
@@ -330,7 +443,7 @@ export function NewTicketForm() {
       )}
 
       {step === 4 && (
-        <dl className="grid gap-3 rounded-xl border border-[#E4E7EC] p-4 text-sm dark:border-white/10">
+        <dl className="grid gap-3 rounded-xl border border-border p-4 text-sm dark:border-white/10">
           {([
             ["subject", t.forms.subject, values.subject],
             ["category", t.forms.category, values.category || "—"],
@@ -365,6 +478,9 @@ export function NewTicketForm() {
           </Button>
         )}
       </div>
-    </form>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </div>
   );
 }

@@ -6,8 +6,10 @@ import { SectionCard } from "@/components/workspace/section-card";
 import { StatusBadge } from "@/components/workspace/status-badge";
 import { prisma } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
+import { safeExternalUrl } from "@/lib/safe-url";
 import { getServerDictionary, getServerLocale } from "@/lib/server-i18n";
 import { requireCustomerProfile } from "@/lib/session";
+import { customerRecordWhere } from "@/lib/tenant-access";
 import Link from "next/link";
 
 type TimelineEntry = {
@@ -26,6 +28,26 @@ function activityTitle(action: string, t: Awaited<ReturnType<typeof getServerDic
   return action;
 }
 
+function formatActivityDetails(details: string | null | undefined): string | undefined {
+  if (!details) return undefined;
+  const trimmed = details.trim();
+  if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) return details;
+  try {
+    const parsed = JSON.parse(trimmed);
+    if (Array.isArray(parsed)) {
+      return parsed.map((item) => formatActivityDetails(String(item)) ?? String(item)).join(", ");
+    }
+    if (parsed && typeof parsed === "object") {
+      return Object.entries(parsed)
+        .map(([key, value]) => `${key}: ${value === null ? "—" : String(value)}`)
+        .join(" · ");
+    }
+  } catch {
+    // Fall through to the raw value.
+  }
+  return details;
+}
+
 export default async function CustomerTicketDetailPage({
   params,
 }: {
@@ -36,7 +58,7 @@ export default async function CustomerTicketDetailPage({
   const [locale, t] = await Promise.all([getServerLocale(), getServerDictionary()]);
 
   const ticket = await prisma.supportTicket.findFirst({
-    where: { id, customerId: profile.id },
+    where: customerRecordWhere(profile.id, id),
     include: {
       messages: {
         where: { isInternal: false },
@@ -86,13 +108,13 @@ export default async function CustomerTicketDetailPage({
         id: `activity-${log.id}`,
         at: log.createdAt,
         title: activityTitle(log.action, t),
-        body: log.details ?? undefined,
+        body: formatActivityDetails(log.details) ?? undefined,
       })),
     ...ticket.attachments.map((attachment) => ({
       id: `attachment-${attachment.id}`,
       at: attachment.createdAt,
       title: `${t.common.attachments}: ${attachment.fileName}`,
-      href: attachment.fileUrl,
+      href: safeExternalUrl(attachment.fileUrl) ?? undefined,
     })),
   ].sort((left, right) => right.at.getTime() - left.at.getTime());
 
@@ -104,8 +126,8 @@ export default async function CustomerTicketDetailPage({
         </Button>
       </PageHeader>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
+      <div className="grid gap-6 xl:grid-cols-3">
+        <div className="min-w-0 space-y-6 xl:col-span-2">
           <SectionCard titleKey="common.description">
             <p className="whitespace-pre-wrap text-sm">{ticket.description}</p>
           </SectionCard>
@@ -114,7 +136,7 @@ export default async function CustomerTicketDetailPage({
             {timeline.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t.common.noData}</p>
             ) : (
-              <ol className="space-y-4 border-s border-[#E4E7EC] ps-4 dark:border-white/10">
+              <ol className="space-y-4 border-s border-border ps-4 dark:border-white/10">
                 {timeline.map((entry) => (
                   <li key={entry.id} className="relative">
                     <span
@@ -149,7 +171,7 @@ export default async function CustomerTicketDetailPage({
           </SectionCard>
         </div>
 
-        <aside className="space-y-6" aria-label={t.sections.details}>
+        <aside className="min-w-0 space-y-6" aria-label={t.sections.details}>
           <SectionCard titleKey="sections.details">
             <DetailsGrid items={detailItems} />
           </SectionCard>
@@ -157,21 +179,28 @@ export default async function CustomerTicketDetailPage({
           {ticket.attachments.length > 0 && (
             <SectionCard titleKey="common.attachments">
               <ul className="space-y-2 text-sm">
-                {ticket.attachments.map((attachment) => (
-                  <li key={attachment.id}>
-                    <a
-                      href={attachment.fileUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-primary hover:underline focus-visible:underline"
-                    >
-                      {attachment.fileName}
-                    </a>
-                    {attachment.mimeType && (
-                      <span className="ms-2 text-xs text-muted-foreground">{attachment.mimeType}</span>
-                    )}
-                  </li>
-                ))}
+                {ticket.attachments.map((attachment) => {
+                  const href = safeExternalUrl(attachment.fileUrl);
+                  return (
+                    <li key={attachment.id}>
+                      {href ? (
+                        <a
+                          href={href}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-primary hover:underline focus-visible:underline"
+                        >
+                          {attachment.fileName}
+                        </a>
+                      ) : (
+                        <span>{attachment.fileName}</span>
+                      )}
+                      {attachment.mimeType && (
+                        <span className="ms-2 text-xs text-muted-foreground">{attachment.mimeType}</span>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
               <p className="mt-3 text-xs text-muted-foreground">{t.forms.referenceOnly}</p>
             </SectionCard>

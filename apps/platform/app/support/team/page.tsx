@@ -81,7 +81,7 @@ export default async function SupportTeamPage({
 
       {demoAgents > 0 && <DemoNotice />}
 
-      <form method="get" className="flex flex-wrap items-end gap-3 rounded-xl border border-[#E4E7EC] bg-white p-4 dark:border-white/10 dark:bg-[#24272D]">
+      <form method="get" className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-card p-4 dark:border-white/10 dark:bg-[#24272D]">
         <div className="min-w-64 flex-1">
           <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-muted-foreground" htmlFor="team-q">
             {t.common.search}

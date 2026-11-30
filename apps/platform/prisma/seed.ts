@@ -1210,6 +1210,15 @@ async function seedKnowledgeAndSystem(
 }
 
 async function main() {
+  if (
+    process.env.NODE_ENV === "production" &&
+    process.env.ALLOW_DEMO_SEED !== "true"
+  ) {
+    console.error(
+      "Refusing to seed demo accounts in production. Set ALLOW_DEMO_SEED=true to override.",
+    );
+    process.exit(1);
+  }
   console.log("Seeding ShadTech demo data (idempotent)...");
   await resetDemoData();
   const { users, individualProfiles, businessProfiles } = await seedUsers();

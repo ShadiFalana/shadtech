@@ -31,3 +31,13 @@ export async function markAllNotificationsRead() {
   revalidateNotificationPaths();
   return { ok: true as const };
 }
+
+export async function dismissNotification(id: string) {
+  const session = await getSession();
+  if (!session) return { ok: false as const };
+  const result = await prisma.notification.deleteMany({
+    where: { id, userId: session.user.id },
+  });
+  if (result.count > 0) revalidateNotificationPaths();
+  return { ok: result.count > 0 };
+}

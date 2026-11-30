@@ -1,7 +1,7 @@
 import { requirePermission } from "@/lib/session";
 import { prisma } from "@/lib/db";
-import { createService, deleteService, toggleService } from "@/actions/admin-services";
-import { AdminActionForm, AdminDeleteForm, AdminForm } from "@/components/admin/admin-form";
+import { createService, toggleService } from "@/actions/admin-services";
+import { AdminActionForm, AdminForm } from "@/components/admin/admin-form";
 import { AdminResourcePage } from "@/components/admin/admin-resource-page";
 import { getServerDictionary } from "@/lib/server-i18n";
 
@@ -42,10 +42,7 @@ export default async function AdminServicesPage() {
           key: "actions",
           headerKey: "common.actions",
           cell: (row) => (
-            <div className="flex flex-wrap gap-2">
-              <AdminActionForm action={toggleService} id={row.id} labelKey="support.changeStatus" />
-              <AdminDeleteForm action={deleteService} id={row.id} />
-            </div>
+            <AdminActionForm action={toggleService} id={row.id} labelKey="support.changeStatus" />
           ),
         },
       ]}

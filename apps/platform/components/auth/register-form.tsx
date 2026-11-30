@@ -2,6 +2,7 @@
 
 import { completeLoginAction } from "@/actions/auth";
 import { AuthSubmit } from "@/components/auth/auth-shell";
+import { PasswordInput } from "@/components/auth/password-input";
 import { useLanguage } from "@/components/providers/language-provider";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -45,20 +46,20 @@ export function RegisterForm() {
     <form onSubmit={onSubmit} className="space-y-4">
       <div className="space-y-2">
         <Label htmlFor="name">{t.auth.fullName}</Label>
-        <Input id="name" name="name" autoComplete="name" required />
+        <Input id="name" name="name" autoComplete="name" required className="h-11" />
       </div>
       <div className="space-y-2">
         <Label htmlFor="email">{t.auth.email}</Label>
-        <Input id="email" name="email" type="email" autoComplete="email" required dir="ltr" />
+        <Input id="email" name="email" type="email" autoComplete="email" required dir="ltr" className="h-11" />
       </div>
       <div className="space-y-2">
         <Label htmlFor="password">{t.auth.password}</Label>
-        <Input id="password" name="password" type="password" autoComplete="new-password" minLength={8} required dir="ltr" />
+        <PasswordInput id="password" name="password" autoComplete="new-password" minLength={8} />
       </div>
       <AuthSubmit pending={pending}>{pending ? t.common.loading : t.auth.signUp}</AuthSubmit>
       <p className="text-sm text-muted-foreground">
         {t.auth.hasAccount}{" "}
-        <Link href="/auth/customer/login" className="font-medium text-[#B86600] dark:text-[#FFB15C] hover:text-[#F79432]">
+        <Link href="/auth/customer/login" className="font-semibold text-[#F79432] transition-colors hover:text-[#FFB15C] dark:text-[#FFB15C]">
           {t.auth.signIn}
         </Link>
       </p>

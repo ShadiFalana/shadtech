@@ -1,5 +1,5 @@
-import { UnavailablePage } from "@/components/workspace/unavailable-page";
+import { redirect } from "next/navigation";
 
 export default function Page() {
-  return <UnavailablePage workspace="customer" labelKey="navItems.messages" />;
+  redirect("/dashboard/chat");
 }

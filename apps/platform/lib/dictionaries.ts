@@ -4,9 +4,12 @@ import en from "@/i18n/en.json";
 export type Locale = "en" | "ar";
 export type Dictionary = typeof en;
 
+const enDictionary = en satisfies Dictionary;
+const arDictionary = ar satisfies Dictionary;
+
 export const dictionaries: Record<Locale, Dictionary> = {
-  en,
-  ar: ar as Dictionary,
+  en: enDictionary,
+  ar: arDictionary,
 };
 
 export const localeCookieName = "shadtech-locale";

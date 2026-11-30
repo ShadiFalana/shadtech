@@ -9,7 +9,11 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
   const { t } = useLanguage();
 
   useEffect(() => {
-    console.error(error);
+    // Server-side instrumentation already records a sanitized error event.
+    // Only the opaque Next.js digest is safe to expose in a client log.
+    console.error(
+      JSON.stringify({ event: "client.error", digest: error.digest ?? null }),
+    );
   }, [error]);
 
   return (

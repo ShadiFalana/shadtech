@@ -2,6 +2,8 @@
 
 import { prisma } from "@/lib/db";
 import { headers } from "next/headers";
+import { resolveClientIp } from "@/lib/client-ip";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { z } from "zod";
 
 const schema = z.object({
@@ -14,25 +16,15 @@ const schema = z.object({
   message: z.string().trim().min(10).max(4000),
 });
 
-const hits = new Map<string, { count: number; reset: number }>();
-
-function allow(key: string) {
-  const now = Date.now();
-  const entry = hits.get(key);
-  if (!entry || entry.reset < now) {
-    hits.set(key, { count: 1, reset: now + 10 * 60_000 });
-    return true;
-  }
-  if (entry.count >= 5) return false;
-  entry.count += 1;
-  return true;
-}
+const RATE_LIMIT = 5;
+const WINDOW_MS = 10 * 60_000;
 
 export async function submitContact(formData: FormData) {
   if (String(formData.get("website") ?? "").trim()) return { ok: true };
   const hdrs = await headers();
-  const ip = hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-  if (!allow(ip)) return { ok: false as const, error: "forms.rateLimitError" as const };
+  const ip = resolveClientIp(hdrs) ?? "unknown";
+  const limit = await checkRateLimit(ip, { limit: RATE_LIMIT, windowMs: WINDOW_MS });
+  if (!limit.allowed) return { ok: false as const, error: "forms.rateLimitError" as const };
 
   const parsed = schema.safeParse({
     name: formData.get("name"),

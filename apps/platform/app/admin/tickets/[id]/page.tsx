@@ -9,6 +9,7 @@ import { DetailsGrid } from "@/components/workspace/details-grid";
 import { SectionCard } from "@/components/workspace/section-card";
 import { StatusBadge } from "@/components/workspace/status-badge";
 import { formatDateTime } from "@/lib/format";
+import { safeExternalUrl } from "@/lib/safe-url";
 import { getServerDictionary, getServerLocale } from "@/lib/server-i18n";
 import Link from "next/link";
 
@@ -77,7 +78,7 @@ export default async function AdminTicketDetailPage({ params }: { params: Promis
       id: `attachment-${attachment.id}`,
       at: attachment.createdAt,
       title: `${t.common.attachments}: ${attachment.fileName}`,
-      href: attachment.fileUrl,
+      href: safeExternalUrl(attachment.fileUrl) ?? undefined,
     })),
   ].sort((left, right) => right.at.getTime() - left.at.getTime());
 
@@ -106,14 +107,14 @@ export default async function AdminTicketDetailPage({ params }: { params: Promis
             {timeline.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t.common.noData}</p>
             ) : (
-              <ol className="space-y-4 border-s border-[#E4E7EC] ps-4 dark:border-white/10">
+              <ol className="space-y-4 border-s border-border ps-4 dark:border-white/10">
                 {timeline.map((entry) => (
                   <li
                     key={entry.id}
                     className={`relative rounded-lg border p-3 ${
                       entry.internal
-                        ? "border-[#FFB15C]/60 bg-[#FFF3E6] dark:border-[#F79432]/30 dark:bg-[#F79432]/10"
-                        : "border-[#E4E7EC] dark:border-white/10"
+                        ? "border-[#FFB15C]/60 bg-[#EBD3AD] dark:border-[#F79432]/30 dark:bg-[#F79432]/10"
+                        : "border-border dark:border-white/10"
                     }`}
                   >
                     <span
@@ -224,16 +225,21 @@ export default async function AdminTicketDetailPage({ params }: { params: Promis
                 {
                   key: "fileName",
                   headerKey: "forms.fileName",
-                  cell: (row) => (
-                    <a
-                      href={row.fileUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="font-medium hover:underline focus-visible:underline"
-                    >
-                      {row.fileName}
-                    </a>
-                  ),
+                  cell: (row) => {
+                    const href = safeExternalUrl(row.fileUrl);
+                    return href ? (
+                      <a
+                        href={href}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-medium hover:underline focus-visible:underline"
+                      >
+                        {row.fileName}
+                      </a>
+                    ) : (
+                      <span className="font-medium">{row.fileName}</span>
+                    );
+                  },
                 },
                 { key: "mimeType", headerKey: "forms.mimeType", cell: (row) => row.mimeType ?? "—" },
                 {

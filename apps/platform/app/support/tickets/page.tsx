@@ -2,18 +2,13 @@ import { TicketPriority, TicketStatus, type Prisma } from "@prisma/client";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { DataTable, type Column } from "@/components/workspace/data-table";
+import { TicketCards } from "@/components/tickets/ticket-cards";
 import { DemoNotice } from "@/components/workspace/demo-notice";
 import { PageHeader } from "@/components/workspace/page-header";
-import { StatusBadge } from "@/components/workspace/status-badge";
 import { prisma } from "@/lib/db";
-import { formatDate } from "@/lib/format";
-import { getServerDictionary, getServerLocale } from "@/lib/server-i18n";
+import { toTicketCard } from "@/lib/ticket-card";
+import { getServerDictionary } from "@/lib/server-i18n";
 import { requireRole } from "@/lib/session";
-
-type TicketRow = Prisma.SupportTicketGetPayload<{
-  include: { customer: { include: { user: true } }; assignedTo: true };
-}>;
 
 function first(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
@@ -34,7 +29,6 @@ export default async function SupportTicketsPage({
 }) {
   const session = await requireRole(["SUPER_ADMIN", "ADMIN", "SUPPORT_AGENT"], "staff");
   const t = await getServerDictionary();
-  const locale = await getServerLocale();
   const query = await searchParams;
 
   const status = first(query.status) ?? "";
@@ -80,48 +74,7 @@ export default async function SupportTicketsPage({
   const statusLabels = t.statuses as Record<string, string>;
   const priorityLabels = t.priorities as Record<string, string>;
 
-  const columns: Column<TicketRow>[] = [
-    {
-      key: "subject",
-      headerKey: "common.subject",
-      cell: (row) => (
-        <Link href={`/support/tickets/${row.id}`} className="font-medium hover:underline">
-          {row.ticketNumber ? `${row.ticketNumber} · ` : ""}
-          {row.subject}
-        </Link>
-      ),
-    },
-    {
-      key: "customer",
-      headerKey: "common.customer",
-      cell: (row) => (
-        <div>
-          <p className="text-sm">{row.customer.user.name ?? row.customer.user.email}</p>
-          <p className="text-xs text-muted-foreground">{row.customer.user.email}</p>
-        </div>
-      ),
-    },
-    {
-      key: "status",
-      headerKey: "common.status",
-      cell: (row) => <StatusBadge value={row.status} />,
-    },
-    {
-      key: "priority",
-      headerKey: "common.priority",
-      cell: (row) => <StatusBadge value={row.priority} kind="priority" />,
-    },
-    {
-      key: "assignee",
-      headerKey: "common.assignee",
-      cell: (row) => row.assignedTo?.name ?? row.assignedTo?.email ?? "—",
-    },
-    {
-      key: "createdAt",
-      headerKey: "common.createdAt",
-      cell: (row) => formatDate(row.createdAt, locale),
-    },
-  ];
+  const ticketCards = tickets.map(toTicketCard);
 
   return (
     <div className="space-y-6">
@@ -166,7 +119,7 @@ export default async function SupportTicketsPage({
         </ul>
       </nav>
 
-      <form method="get" aria-label={t.common.filters} className="flex flex-wrap items-end gap-3 rounded-xl border border-[#E4E7EC] bg-white p-4 dark:border-white/10 dark:bg-[#24272D]">
+      <form method="get" aria-label={t.common.filters} className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-card p-4 dark:border-white/10 dark:bg-[#24272D]">
         {resolvedToday && <input type="hidden" name="resolved" value="today" />}
         <div className="min-w-56 flex-1">
           <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-muted-foreground" htmlFor="ticket-q">
@@ -236,12 +189,14 @@ export default async function SupportTicketsPage({
       </form>
 
       <p className="text-sm text-muted-foreground">{t.sections.results}: {tickets.length}</p>
-      <DataTable
-        rows={tickets}
-        columns={columns}
+      <TicketCards
+        tickets={ticketCards}
         emptyKey="empty.tickets"
         ariaLabel={t.support.tickets}
-        defaultSort={{ key: "createdAt", direction: "desc" }}
+        pageSize={12}
+        showCustomer
+        showAssignee
+        detailBase="/support/tickets"
       />
     </div>
   );

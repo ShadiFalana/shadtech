@@ -24,7 +24,7 @@ export default async function SolutionsPage() {
         <PageHeader titleKey="nav.solutions" />
         <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {solutions.map((solution) => (
-            <Card key={solution.id} className="border-[#E4E7EC] shadow-sm dark:border-white/10">
+            <Card key={solution.id} className="border-border shadow-sm dark:border-white/10">
               <CardHeader>
                 <CardTitle className="text-lg">{solution.title}</CardTitle>
               </CardHeader>

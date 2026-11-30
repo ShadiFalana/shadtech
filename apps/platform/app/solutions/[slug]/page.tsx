@@ -63,7 +63,7 @@ export default async function SolutionDetailPage({ params }: { params: Promise<{
             </Button>
             <Button
               variant="outline"
-              className="rounded-full border-[#777F89]/25 px-6 font-semibold text-secondary-foreground hover:bg-[#F7F8FA] dark:text-white dark:hover:bg-[#30343B]"
+              className="rounded-full border-border/70 px-6 font-semibold text-secondary-foreground hover:bg-surface-muted dark:text-white dark:hover:bg-[#30343B]"
               nativeButton={false}
               render={<Link href="/contact" />}
             >

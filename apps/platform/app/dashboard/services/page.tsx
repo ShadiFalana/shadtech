@@ -1,5 +1,6 @@
+import { cancelOwnServiceRequest } from "@/actions/service-requests";
+import { AdminActionForm } from "@/components/admin/admin-form";
 import { ServiceRequestButton } from "@/components/portal/service-request-button";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DataTable, type Column } from "@/components/workspace/data-table";
 import { PageHeader } from "@/components/workspace/page-header";
@@ -9,7 +10,6 @@ import { prisma } from "@/lib/db";
 import { formatDate } from "@/lib/format";
 import { getServerDictionary, getServerLocale } from "@/lib/server-i18n";
 import { requireCustomerProfile } from "@/lib/session";
-import Link from "next/link";
 
 type ServiceRequestRow = {
   id: string;
@@ -36,15 +36,19 @@ export default async function CustomerServicesPage() {
     { key: "service", headerKey: "forms.service", cell: (row) => row.service.name },
     { key: "status", headerKey: "common.status", cell: (row) => <StatusBadge value={row.status} /> },
     { key: "createdAt", headerKey: "common.createdAt", cell: (row) => formatDate(row.createdAt, locale) },
+    {
+      key: "actions",
+      headerKey: "common.actions",
+      cell: (row) =>
+        row.status === "PENDING" ? (
+          <AdminActionForm action={cancelOwnServiceRequest} id={row.id} labelKey="common.cancel" />
+        ) : null,
+    },
   ];
 
   return (
     <div className="space-y-6">
-      <PageHeader titleKey="portal.services" descriptionKey="portal.serviceRequests">
-        <Button nativeButton={false} render={<Link href="/dashboard/service-tickets" />} variant="outline" size="sm">
-          {t.portal.serviceTickets}
-        </Button>
-      </PageHeader>
+      <PageHeader titleKey="portal.services" descriptionKey="portal.serviceRequests" />
 
       <SectionCard titleKey="portal.services">
         {services.length === 0 ? (
@@ -52,7 +56,7 @@ export default async function CustomerServicesPage() {
         ) : (
           <div className="grid gap-4 md:grid-cols-2">
             {services.map((service) => (
-              <Card key={service.id} className="border-[#E4E7EC] shadow-sm dark:border-white/10">
+              <Card key={service.id} className="border-border shadow-sm dark:border-white/10">
                 <CardHeader>
                   <CardTitle className="text-base">{service.name}</CardTitle>
                 </CardHeader>

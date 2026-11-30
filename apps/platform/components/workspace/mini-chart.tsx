@@ -17,7 +17,7 @@ export async function MiniChart({
   const summary = `${title}: ${data.map((item) => `${item.label} ${item.value}`).join(", ")}`;
 
   return (
-    <Card className="border-[#E4E7EC] shadow-sm dark:border-white/10">
+    <Card className="border-border shadow-sm dark:border-white/10">
       <CardHeader>
         <CardTitle className="text-base">{title}</CardTitle>
       </CardHeader>

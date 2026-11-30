@@ -29,6 +29,7 @@
     "dev:platform": "npm run dev -w platform",
     "db:platform:generate": "npm run db:generate -w platform",
     "db:platform:migrate": "npm run db:migrate -w platform",
+    "db:platform:deploy": "npm run db:deploy -w platform",
     "db:platform:seed": "npm run db:seed -w platform"
   },
   "devDependencies": {

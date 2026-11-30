@@ -1,12 +1,14 @@
 import { AiChat } from "@/components/portal/ai-chat";
 import { PageHeader } from "@/components/workspace/page-header";
 import { SectionCard } from "@/components/workspace/section-card";
+import { listUserConversations } from "@/lib/ai-history";
 import { integrationIsConfigured } from "@/lib/integrations";
 import { getServerDictionary } from "@/lib/server-i18n";
 import { requireCustomerProfile } from "@/lib/session";
 
 export default async function AIPage() {
-  await requireCustomerProfile();
+  const { session } = await requireCustomerProfile();
+  const conversations = await listUserConversations(session.user.id);
   const t = await getServerDictionary();
   const configured = integrationIsConfigured("openRouter");
 
@@ -16,7 +18,7 @@ export default async function AIPage() {
 
       {configured ? (
         <SectionCard titleKey="portal.askAI">
-          <AiChat />
+          <AiChat initialConversations={conversations} />
         </SectionCard>
       ) : (
         <SectionCard titleKey="integrations.openRouter" descriptionKey="errors.aiNotConfigured">

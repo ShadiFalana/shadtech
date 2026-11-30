@@ -1,9 +1,9 @@
 import { DashboardShell } from "@/components/layout/dashboard-shell";
-import { requirePermission } from "@/lib/session";
+import { requireControlCenterAccess } from "@/lib/super-admin";
 import { getWorkspaceShellData, workspaceForRole } from "@/lib/workspace";
 
 export default async function SuperAdminLayout({ children }: { children: React.ReactNode }) {
-  const session = await requirePermission("superAdmin.access", "admin");
+  const session = await requireControlCenterAccess();
   const shellData = await getWorkspaceShellData(session.user);
 
   return (

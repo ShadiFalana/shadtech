@@ -13,6 +13,23 @@ No external service is assumed to be connected. The UI derives connection state 
 | SMS | `SMS_API_KEY` | SMS notifications are shown as not configured |
 | Avatar uploads | `UPLOADTHING_TOKEN` | Upload controls are hidden from the profile page and file storage is reported as not configured |
 
+## Statuses and setup instructions
+
+`Configured` means only that the required server environment variables are present. It is not a live provider health check. The Super Admin Integrations screen is read-only; secrets are never rendered and cannot be edited there. Set the variables in the server environment, then restart the app.
+
+| Integration | Status in the current environment | Setup instruction |
+| --- | --- | --- |
+| OpenRouter AI | Configured | Add `OPENROUTER_API_KEY` and optionally `OPENROUTER_MODEL` to the server environment, then restart the app. |
+| Email / SMTP webhook | Not configured | Add `PASSWORD_RESET_WEBHOOK_URL` and optionally `PASSWORD_RESET_WEBHOOK_TOKEN` to the server environment. The webhook receives reset delivery JSON. |
+| Payment gateway | Not configured | Set `PAYMENT_WEBHOOK_SECRET` and the provider credentials in the server environment before enabling payment collection. |
+| WhatsApp | Not configured | Set `WHATSAPP_API_TOKEN` and `WHATSAPP_PHONE_ID` in the server environment before enabling WhatsApp delivery. |
+| RMM / remote desktop | Not configured | Set `RMM_API_URL` and `RMM_API_TOKEN` in the server environment. Remote access still requires explicit customer consent. |
+| Monitoring | Not configured | Set `MONITORING_WEBHOOK_URL` in the server environment before publishing live status data. |
+| SMS | Not configured | Set `SMS_API_KEY` in the server environment before enabling SMS notifications. |
+| Avatar file storage | Configured | Add `UPLOADTHING_TOKEN` to the server environment, then restart the app. |
+
+The status snapshot above reflects the current local working environment only. It changes automatically when environment variables are added or removed and the app is restarted.
+
 ## Webhook contract
 
 The password reset webhook receives a JSON POST body:

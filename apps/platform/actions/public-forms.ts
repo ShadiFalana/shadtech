@@ -2,6 +2,8 @@
 
 import { prisma } from "@/lib/db";
 import { headers } from "next/headers";
+import { resolveClientIp } from "@/lib/client-ip";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
@@ -18,28 +20,21 @@ const consultationSchema = quoteSchema.extend({
   preferredTime: z.string().trim().min(1),
 });
 
-const hits = new Map<string, { count: number; reset: number }>();
-
-function allow(key: string) {
-  const now = Date.now();
-  const entry = hits.get(key);
-  if (!entry || entry.reset < now) {
-    hits.set(key, { count: 1, reset: now + 10 * 60_000 });
-    return true;
-  }
-  if (entry.count >= 5) return false;
-  entry.count += 1;
-  return true;
-}
+const RATE_LIMIT = 5;
+const WINDOW_MS = 10 * 60_000;
 
 async function clientKey() {
   const hdrs = await headers();
-  return hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  return resolveClientIp(hdrs) ?? "unknown";
 }
 
 export async function submitQuoteRequest(formData: FormData) {
   if (String(formData.get("website") ?? "").trim()) return { ok: true as const };
-  if (!(await allow(`quote:${await clientKey()}`))) return { ok: false as const, error: "rateLimit" as const };
+  const quoteLimit = await checkRateLimit(`quote:${await clientKey()}`, {
+    limit: RATE_LIMIT,
+    windowMs: WINDOW_MS,
+  });
+  if (!quoteLimit.allowed) return { ok: false as const, error: "rateLimit" as const };
 
   const parsed = quoteSchema.safeParse({
     name: formData.get("name"),
@@ -68,7 +63,11 @@ export async function submitQuoteRequest(formData: FormData) {
 
 export async function submitConsultationRequest(formData: FormData) {
   if (String(formData.get("website") ?? "").trim()) return { ok: true as const };
-  if (!(await allow(`consultation:${await clientKey()}`))) return { ok: false as const, error: "rateLimit" as const };
+  const consultationLimit = await checkRateLimit(`consultation:${await clientKey()}`, {
+    limit: RATE_LIMIT,
+    windowMs: WINDOW_MS,
+  });
+  if (!consultationLimit.allowed) return { ok: false as const, error: "rateLimit" as const };
 
   const parsed = consultationSchema.safeParse({
     name: formData.get("name"),

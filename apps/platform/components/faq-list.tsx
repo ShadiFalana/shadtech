@@ -27,7 +27,7 @@ export function FaqList({ faqs }: { faqs: FAQ[] }) {
       />
       <div className="space-y-4">
         {filtered.map((faq) => (
-          <Card key={faq.id} className="border-[#E4E7EC] dark:border-white/10">
+          <Card key={faq.id} className="border-border dark:border-white/10">
             <CardHeader>
               <CardTitle className="text-base">{faq.question}</CardTitle>
             </CardHeader>

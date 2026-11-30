@@ -513,42 +513,188 @@ export function SubscriptionActions({
   );
 }
 
-export function PlatformSettingForm({ settingKey, value }: { settingKey?: string; value?: string }) {
+type EditableSettingKey =
+  | "company_name"
+  | "company_email"
+  | "company_phone"
+  | "tagline_en"
+  | "tagline_ar"
+  | "openrouter_model"
+  | "public_ai_enabled";
+
+type SettingFieldConfig = {
+  key: EditableSettingKey;
+  labelKey: string;
+  maxLength: number;
+  minLength?: number;
+  pattern?: string;
+  type?: "text" | "email" | "tel";
+  dir?: "ltr" | "rtl";
+  /** Sensitive writes ask for confirmation before calling the server action. */
+  sensitive?: boolean;
+  options?: Array<{ value: "true" | "false"; labelKey: string }>;
+};
+
+type SettingSectionConfig = {
+  titleKey: string;
+  descriptionKey?: string;
+  fields: SettingFieldConfig[];
+};
+
+const settingSections: SettingSectionConfig[] = [
+  {
+    titleKey: "superAdmin.generalSettings",
+    fields: [
+      { key: "company_name", labelKey: "forms.company", minLength: 2, maxLength: 120 },
+      { key: "company_email", labelKey: "forms.email", type: "email", minLength: 3, maxLength: 200 },
+      {
+        key: "company_phone",
+        labelKey: "forms.phone",
+        type: "tel",
+        minLength: 3,
+        maxLength: 40,
+        pattern: "[+()\\d\\s.-]+",
+        dir: "ltr",
+      },
+    ],
+  },
+  {
+    titleKey: "superAdmin.branding",
+    fields: [
+      { key: "tagline_en", labelKey: "superAdmin.branding", minLength: 2, maxLength: 200, dir: "ltr" },
+    ],
+  },
+  {
+    titleKey: "superAdmin.bilingualConfig",
+    fields: [
+      {
+        key: "tagline_ar",
+        labelKey: "superAdmin.bilingualConfig",
+        minLength: 2,
+        maxLength: 200,
+        dir: "rtl",
+      },
+    ],
+  },
+  {
+    titleKey: "superAdmin.aiProvider",
+    descriptionKey: "integrations.setupOpenRouter",
+    fields: [
+      {
+        key: "openrouter_model",
+        labelKey: "forms.code",
+        minLength: 1,
+        maxLength: 120,
+        pattern: "[A-Za-z0-9._:/-]+",
+        dir: "ltr",
+        sensitive: true,
+      },
+      {
+        key: "public_ai_enabled",
+        labelKey: "admin.publicAi",
+        maxLength: 5,
+        sensitive: true,
+        options: [
+          { value: "true", labelKey: "common.enabled" },
+          { value: "false", labelKey: "common.disabled" },
+        ],
+      },
+    ],
+  },
+];
+
+function PlatformSettingField({
+  field,
+  value,
+}: {
+  field: SettingFieldConfig;
+  value: string;
+}) {
   const { t } = useLanguage();
   const { pending, submit } = useFormAction(savePlatformSetting);
+  const inputId = `setting-${field.key}`;
 
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        void submit(event.currentTarget, !settingKey);
+        if (field.sensitive && !window.confirm(t.superAdmin.confirmDestructive)) return;
+        void submit(event.currentTarget);
       }}
-      className="grid gap-4 md:grid-cols-2"
+      className="flex flex-col gap-2 sm:flex-row sm:items-end"
     >
-      <div className="space-y-1.5">
-        <Label htmlFor="setting-key">{t.forms.code}</Label>
-        <select
-          id="setting-key"
-          name="key"
-          className={selectClass}
-          defaultValue={settingKey ?? "company_name"}
-          disabled={Boolean(settingKey)}
-        >
-          <option value="company_name">{t.forms.company}</option>
-          <option value="company_email">{t.forms.email}</option>
-          <option value="company_phone">{t.forms.phone}</option>
-          <option value="openrouter_model">{t.integrations.openRouter}</option>
-        </select>
+      <input type="hidden" name="key" value={field.key} />
+      <div className="min-w-0 flex-1 space-y-1.5">
+        <Label htmlFor={inputId}>{translateKey(t, field.labelKey) ?? field.labelKey}</Label>
+        {field.options ? (
+          <select key={value} id={inputId} name="value" className={selectClass} defaultValue={value}>
+            {field.options.map((option) => (
+              <option key={option.value} value={option.value}>
+                {translateKey(t, option.labelKey) ?? option.labelKey}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <Input
+            key={value}
+            id={inputId}
+            name="value"
+            type={field.type ?? "text"}
+            required
+            minLength={field.minLength}
+            maxLength={field.maxLength}
+            pattern={field.pattern}
+            dir={field.dir}
+            defaultValue={value}
+          />
+        )}
       </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="setting-value">{t.forms.value}</Label>
-        <Input id="setting-value" name="value" required maxLength={2000} defaultValue={value ?? ""} />
-      </div>
-      <div className="flex items-end">
-        <Button type="submit" disabled={pending}>
-          {pending ? t.forms.submitting : t.common.save}
-        </Button>
-      </div>
+      <Button type="submit" size="sm" disabled={pending}>
+        {pending ? t.forms.submitting : t.superAdmin.saveChanges}
+      </Button>
     </form>
+  );
+}
+
+export function PlatformSettingForm({
+  values = {},
+}: {
+  values?: Record<string, string | undefined>;
+}) {
+  const { t } = useLanguage();
+
+  return (
+    <div className="space-y-4">
+      {settingSections.map((section) => (
+        <section
+          key={section.titleKey}
+          className="space-y-3 rounded-xl border border-border p-4 dark:border-white/10"
+        >
+          <div className="space-y-1">
+            <h3 className="text-sm font-semibold">
+              {translateKey(t, section.titleKey) ?? section.titleKey}
+            </h3>
+            {section.descriptionKey && (
+              <p className="text-xs leading-5 text-muted-foreground">
+                {translateKey(t, section.descriptionKey) ?? section.descriptionKey}
+              </p>
+            )}
+          </div>
+          <div className="grid gap-3 lg:grid-cols-2">
+            {section.fields.map((field) => (
+              <PlatformSettingField
+                key={field.key}
+                field={field}
+                value={
+                  field.key === "public_ai_enabled"
+                    ? (values[field.key] ?? "true")
+                    : (values[field.key] ?? "")
+                }
+              />
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
   );
 }

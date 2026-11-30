@@ -1,30 +1,92 @@
-import { requirePermission } from "@/lib/session";
-import { prisma } from "@/lib/db";
+import Link from "next/link";
 import { AdminResourcePage } from "@/components/admin/admin-resource-page";
+import { Button } from "@/components/ui/button";
+import { adminListScope, getAdminAuditLogs } from "@/lib/dal/admin-pages";
 import { formatDateTime } from "@/lib/format";
-import { getServerLocale } from "@/lib/server-i18n";
+import { requirePermission } from "@/lib/session";
+import { getServerDictionary, getServerLocale } from "@/lib/server-i18n";
+import { firstParam, hubHref } from "@/lib/super-admin/data";
 
-export default async function AdminAuditLogsPage() {
-  await requirePermission("audit.view", "admin");
-  const [items, total, locale] = await Promise.all([
-    prisma.auditLog.findMany({ include: { actor: true }, orderBy: { createdAt: "desc" }, take: 500 }),
-    prisma.auditLog.count(),
+function AdminPageNav({
+  page,
+  pageCount,
+  href,
+  paginationLabel,
+  previousLabel,
+  nextLabel,
+}: {
+  page: number;
+  pageCount: number;
+  href: (page: number) => string;
+  paginationLabel: string;
+  previousLabel: string;
+  nextLabel: string;
+}) {
+  return (
+    <nav
+      aria-label={paginationLabel}
+      className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-3 text-sm dark:border-white/10 dark:bg-[#24272D]"
+    >
+      <span className="text-muted-foreground">
+        {paginationLabel}: {page} / {pageCount}
+      </span>
+      <div className="flex gap-2">
+        {page > 1 ? (
+          <Button nativeButton={false} render={<Link href={href(page - 1)} />} variant="outline" size="sm">
+            {previousLabel}
+          </Button>
+        ) : (
+          <span className="rounded-lg border border-border px-2.5 py-1 text-sm opacity-50">{previousLabel}</span>
+        )}
+        {page < pageCount ? (
+          <Button nativeButton={false} render={<Link href={href(page + 1)} />} variant="outline" size="sm">
+            {nextLabel}
+          </Button>
+        ) : (
+          <span className="rounded-lg border border-border px-2.5 py-1 text-sm opacity-50">{nextLabel}</span>
+        )}
+      </div>
+    </nav>
+  );
+}
+
+export default async function AdminAuditLogsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [query, session] = await Promise.all([searchParams, requirePermission("audit.view", "admin")]);
+  const scope = adminListScope(session.user);
+  const q = firstParam(query.q)?.trim() ?? "";
+  const [data, locale, t] = await Promise.all([
+    getAdminAuditLogs({ page: firstParam(query.page), filters: { q }, scope }),
     getServerLocale(),
+    getServerDictionary(),
   ]);
 
   return (
-    <AdminResourcePage
-      titleKey="admin.auditLogs"
-      stats={[{ labelKey: "sections.records", value: total }]}
-      rows={items}
-      columns={[
-        { key: "actor", headerKey: "common.agent", cell: (row) => row.actor?.name ?? row.actor?.email ?? "—" },
-        { key: "action", headerKey: "common.actions", cell: (row) => row.action },
-        { key: "entity", headerKey: "forms.category", cell: (row) => row.entity ?? "—" },
-        { key: "entityId", headerKey: "forms.code", cell: (row) => row.entityId ?? "—" },
-        { key: "details", headerKey: "common.description", cell: (row) => row.details ?? "—" },
-        { key: "createdAt", headerKey: "common.createdAt", cell: (row) => formatDateTime(row.createdAt, locale) },
-      ]}
-    />
+    <>
+      <AdminResourcePage
+        titleKey="admin.auditLogs"
+        stats={[{ labelKey: "sections.records", value: data.total }]}
+        rows={data.rows}
+        columns={[
+          { key: "actor", headerKey: "common.agent", cell: (row) => row.actor?.name ?? row.actor?.email ?? "—" },
+          { key: "action", headerKey: "common.actions", cell: (row) => row.action },
+          { key: "entity", headerKey: "forms.category", cell: (row) => row.entity ?? "—" },
+          { key: "entityId", headerKey: "forms.code", cell: (row) => row.entityId ?? "—" },
+          { key: "details", headerKey: "common.description", cell: (row) => row.details ?? "—" },
+          { key: "createdAt", headerKey: "common.createdAt", cell: (row) => formatDateTime(row.createdAt, locale) },
+        ]}
+      />
+      <AdminPageNav
+        page={data.page}
+        pageCount={data.pageCount}
+        href={(target) => hubHref("/admin/audit-logs", target, { q: q || undefined })}
+        paginationLabel={t.common.pagination}
+        previousLabel={t.common.previous}
+        nextLabel={t.common.next}
+      />
+    </>
   );
 }

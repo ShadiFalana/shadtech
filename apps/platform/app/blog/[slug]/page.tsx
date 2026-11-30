@@ -42,7 +42,7 @@ export default async function BlogPostPage({ params }: Props) {
         >
           {t.common.back}
         </Button>
-        <Card className="overflow-hidden border-[#E4E7EC] shadow-sm dark:border-white/10">
+        <Card className="overflow-hidden border-border shadow-sm dark:border-white/10">
           <div className="h-1.5 bg-gradient-to-r from-[#F79432] via-[#FFB15C] to-[#F79432]" />
           <CardHeader>
             <CardTitle className="text-2xl text-foreground dark:text-white">{post.title}</CardTitle>

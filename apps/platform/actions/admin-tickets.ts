@@ -1,7 +1,9 @@
 "use server";
 
+import { TicketPriority, TicketStatus, type Prisma } from "@prisma/client";
 import { requirePermission } from "@/lib/session";
 import { prisma } from "@/lib/db";
+import { isAssignableTicketStaff } from "@/lib/tenant-access";
 import { writeAudit } from "@/lib/audit";
 import { notifyTicketUpdate, revalidateTicketNotificationPaths } from "@/lib/notifications";
 import { translateKey } from "@/lib/dictionaries";
@@ -11,8 +13,8 @@ import { revalidatePath } from "next/cache";
 
 const schema = z.object({
   ticketId: z.string(),
-  status: z.string().optional(),
-  priority: z.string().optional(),
+  status: z.enum(TicketStatus).optional(),
+  priority: z.enum(TicketPriority).optional(),
   assignedToId: z.string().optional(),
 });
 
@@ -39,7 +41,7 @@ export async function updateTicket(formData: FormData) {
   });
   if (!existing) return { ok: false, error: "Not found" };
 
-  const data: Record<string, unknown> = {};
+  const data: Prisma.SupportTicketUncheckedUpdateInput = {};
   const changes: string[] = [];
   const t = await getServerDictionary();
   let title = t.support.changeStatus;
@@ -69,9 +71,22 @@ export async function updateTicket(formData: FormData) {
     }
   }
 
+  // An assignee must be a real support-capable account. The id comes from the
+  // request body, so it must never be trusted to reference a customer or an
+  // arbitrary user.
+  if (nextAssigneeId) {
+    const assignee = await prisma.user.findUnique({
+      where: { id: nextAssigneeId },
+      select: { role: true },
+    });
+    if (!assignee || !isAssignableTicketStaff(assignee.role)) {
+      return { ok: false as const, error: "Invalid assignee", errorKey: "forms.validationError" };
+    }
+  }
+
   if (Object.keys(data).length === 0) return { ok: true as const };
 
-  await prisma.supportTicket.update({ where: { id: existing.id }, data: data as never });
+  await prisma.supportTicket.update({ where: { id: existing.id }, data });
   await prisma.ticketActivityLog.create({
     data: { ticketId: existing.id, actorId: session.user.id, action: "UPDATED", details: JSON.stringify(data) },
   });

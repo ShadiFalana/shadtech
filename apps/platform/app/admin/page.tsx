@@ -20,7 +20,10 @@ export default async function AdminOverviewPage() {
   const t = await getServerDictionary();
   const locale = await getServerLocale();
   const session = await getSession();
-  const canAccessSuperAdmin = hasPermission((session?.user as { role?: string } | undefined)?.role, "superAdmin.access");
+  const canAccessSuperAdmin = hasPermission(
+    session?.user as Parameters<typeof hasPermission>[0],
+    "superAdmin.access",
+  );
 
   const [
     customers,

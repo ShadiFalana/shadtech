@@ -68,18 +68,18 @@ Statuses:
 
 ## External configuration register
 
-| Integration | Required configuration | Current state |
+| Integration | Required configuration | Current local state |
 |---|---|---|
-| AI assistant | `OPENROUTER_API_KEY`, optional `OPENROUTER_MODEL` | Not configured |
-| Email delivery | `PASSWORD_RESET_WEBHOOK_URL`, optional token | Not configured |
+| AI assistant | `OPENROUTER_API_KEY`, optional `OPENROUTER_MODEL` | Configured |
+| Email delivery | `PASSWORD_RESET_WEBHOOK_URL`, optional `PASSWORD_RESET_WEBHOOK_TOKEN` | Not configured |
 | Payments | `PAYMENT_WEBHOOK_SECRET` and provider credentials | Not configured |
 | WhatsApp | `WHATSAPP_API_TOKEN`, `WHATSAPP_PHONE_ID` | Not configured |
 | RMM / remote desktop | `RMM_API_URL`, `RMM_API_TOKEN` | Not configured |
 | Monitoring | `MONITORING_WEBHOOK_URL` | Not configured |
 | SMS | `SMS_API_KEY` | Not configured |
-| Avatar uploads | `UPLOADTHING_TOKEN` | Not configured |
+| Avatar uploads | `UPLOADTHING_TOKEN` | Configured |
 
-No integration is displayed as connected unless its environment configuration is present.
+No integration is displayed as connected unless its environment configuration is present. The local snapshot above is derived from environment-variable presence only; it is not a provider health check and changes after an environment update and app restart.
 
 ## Audit-derived priority fixes
 

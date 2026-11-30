@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import "./global-error.css";
 
 const copy = {
   en: {
@@ -48,25 +49,15 @@ export default function GlobalError({ reset }: { error: Error & { digest?: strin
   const dark = useSyncExternalStore(subscribeDocument, getDarkSnapshot, getDarkServerSnapshot);
 
   const text = copy[locale];
-  const colors = {
-    page: dark ? "#20242A" : "#F7F8FA",
-    surface: dark ? "#24272D" : "#FFFFFF",
-    foreground: dark ? "#FFFFFF" : "#20242A",
-    muted: dark ? "#B8BEC7" : "#777F89",
-  };
 
   return (
-    <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
-      <body style={{ margin: 0, fontFamily: "system-ui, sans-serif", background: colors.page, color: colors.foreground }}>
-        <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24 }}>
-          <div style={{ maxWidth: 520, borderRadius: 20, background: colors.surface, padding: 32, textAlign: "center", boxShadow: "0 12px 35px rgba(36,39,45,.08)" }}>
-            <h1 style={{ fontSize: 22, margin: 0 }}>{text.title}</h1>
-            <p style={{ color: colors.muted, lineHeight: 1.7 }}>{text.body}</p>
-            <button
-              type="button"
-              onClick={reset}
-              style={{ marginTop: 16, border: 0, borderRadius: 9999, background: "#F79432", color: "#20242A", padding: "10px 22px", fontWeight: 700, cursor: "pointer" }}
-            >
+    <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"} className={dark ? "ge-dark" : undefined}>
+      <body className="ge-page">
+        <div className="ge-center">
+          <div className="ge-card">
+            <h1 className="ge-title">{text.title}</h1>
+            <p className="ge-body">{text.body}</p>
+            <button type="button" onClick={reset} className="ge-button">
               {text.action}
             </button>
           </div>

@@ -1,17 +1,28 @@
 import { SearchExperience, type SearchEntry } from "@/components/search/search-experience";
 import { prisma } from "@/lib/db";
+import { translateKey } from "@/lib/dictionaries";
 import { normaliseRole } from "@/lib/permissions";
+import { getServerDictionary } from "@/lib/server-i18n";
 import { getSession, requireCustomerProfile } from "@/lib/session";
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
 export async function WorkspaceSearch({ basePath, searchParams }: { basePath: string; searchParams: SearchParams }) {
-  const [params, session] = await Promise.all([searchParams, getSession()]);
+  const [params, session, t] = await Promise.all([
+    searchParams,
+    getSession(),
+    getServerDictionary(),
+  ]);
   const rawQuery =
     typeof params.q === "string" ? params.q : Array.isArray(params.q) ? (params.q[0] ?? "") : "";
   const query = rawQuery.trim().slice(0, 80);
   const role = normaliseRole((session?.user as { role?: string } | undefined)?.role);
   const entries: SearchEntry[] = [];
+
+  function statusSubtitle(status: string | null | undefined) {
+    if (!status) return undefined;
+    return translateKey(t, `statuses.${status}`) ?? status;
+  }
 
   if (!session) {
     return (
@@ -23,6 +34,7 @@ export async function WorkspaceSearch({ basePath, searchParams }: { basePath: st
         descriptionKey="shell.requiresSignIn"
         scopeKey="shell.internalScope"
         emptyKey="shell.requiresSignIn"
+        userId={null}
       />
     );
   }
@@ -77,14 +89,14 @@ export async function WorkspaceSearch({ basePath, searchParams }: { basePath: st
       ...tickets.map((entry) => ({
         id: `ticket-${entry.id}`,
         title: entry.subject,
-        subtitle: `${entry.ticketNumber ?? ""} ${entry.status}`.trim(),
+        subtitle: `${entry.ticketNumber ?? ""} ${statusSubtitle(entry.status) ?? ""}`.trim(),
         href: `/dashboard/tickets/${entry.id}`,
         categoryKey: "search.tickets",
       })),
       ...invoices.map((entry) => ({
         id: `invoice-${entry.id}`,
         title: entry.number,
-        subtitle: entry.status,
+        subtitle: statusSubtitle(entry.status),
         href: "/dashboard/invoices",
         categoryKey: "search.invoices",
       })),
@@ -98,21 +110,21 @@ export async function WorkspaceSearch({ basePath, searchParams }: { basePath: st
       ...appointments.map((entry) => ({
         id: `appointment-${entry.id}`,
         title: entry.title,
-        subtitle: entry.status,
+        subtitle: statusSubtitle(entry.status),
         href: "/dashboard/appointments",
         categoryKey: "navItems.appointments",
       })),
       ...quotations.map((entry) => ({
         id: `quote-${entry.id}`,
         title: entry.number,
-        subtitle: entry.status,
+        subtitle: statusSubtitle(entry.status),
         href: "/dashboard/quotes",
         categoryKey: "search.products",
       })),
       ...contracts.map((entry) => ({
         id: `contract-${entry.id}`,
         title: entry.title,
-        subtitle: entry.status,
+        subtitle: statusSubtitle(entry.status),
         href: "/dashboard/contracts",
         categoryKey: "navItems.contracts",
       })),
@@ -159,7 +171,7 @@ export async function WorkspaceSearch({ basePath, searchParams }: { basePath: st
         ? tickets.map((entry) => ({
             id: `ticket-${entry.id}`,
             title: entry.subject,
-            subtitle: `${entry.ticketNumber ?? ""} ${entry.status}`.trim(),
+            subtitle: `${entry.ticketNumber ?? ""} ${statusSubtitle(entry.status) ?? ""}`.trim(),
             href: role === "SUPPORT_AGENT" ? `/support/tickets/${entry.id}` : `/admin/tickets/${entry.id}`,
             categoryKey: "search.tickets",
           }))
@@ -235,14 +247,14 @@ export async function WorkspaceSearch({ basePath, searchParams }: { basePath: st
         ...invoices.map((entry) => ({
           id: `invoice-${entry.id}`,
           title: entry.number,
-          subtitle: entry.status,
+          subtitle: statusSubtitle(entry.status),
           href: "/admin/invoices",
           categoryKey: "search.invoices",
         })),
         ...projects.map((entry) => ({
           id: `project-${entry.id}`,
           title: entry.name,
-          subtitle: entry.status,
+          subtitle: statusSubtitle(entry.status),
           href: "/admin/projects",
           categoryKey: "search.projects",
         })),
@@ -258,6 +270,7 @@ export async function WorkspaceSearch({ basePath, searchParams }: { basePath: st
       titleKey="search.title"
       descriptionKey="shell.internalScope"
       scopeKey="shell.internalScope"
+      userId={session?.user?.id ?? null}
     />
   );
 }

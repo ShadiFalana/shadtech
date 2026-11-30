@@ -12,6 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { EmptyState } from "@/components/workspace/empty-state";
 
 export type ClientColumnMeta = {
   key: string;
@@ -50,6 +51,12 @@ export type DataTableLabels = {
   view: string;
   results: string;
   noResults: string;
+  /** Label for selected rows count. Supports `{count}` placeholder. */
+  selected?: string;
+  /** Accessible label for pagination navigation. */
+  pagination?: string;
+  /** Accessible label for select-all checkbox. */
+  selectAll?: string;
 };
 
 function compareValues(
@@ -173,9 +180,9 @@ export function DataTableClient({
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-[#E4E7EC] bg-white shadow-sm dark:border-white/10 dark:bg-[#24272D]">
+    <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm dark:border-white/10 dark:bg-[#24272D]">
       {hasControls && (
-        <div className="flex flex-wrap items-end gap-3 border-b border-[#E4E7EC] p-3 dark:border-white/10">
+        <div className="flex flex-wrap items-end gap-3 border-b border-border p-3 dark:border-white/10">
           <div className="min-w-48 flex-1">
             <label
               htmlFor={`${id}-search`}
@@ -237,7 +244,7 @@ export function DataTableClient({
                 </span>
               )}
             </summary>
-            <div className="absolute end-0 z-20 mt-2 w-56 rounded-lg border border-[#E4E7EC] bg-white p-2 shadow-lg dark:border-white/10 dark:bg-[#24272D]">
+            <div className="absolute end-0 z-20 mt-2 w-56 rounded-lg border border-border bg-card p-2 shadow-lg dark:border-white/10 dark:bg-[#24272D]">
               <fieldset>
                 <legend className="sr-only">
                   {labels.filters} · {labels.view}
@@ -268,7 +275,7 @@ export function DataTableClient({
       )}
 
       {bulkActions.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-[#E4E7EC] p-3 dark:border-white/10">
+        <div className="flex flex-wrap items-center gap-2 border-b border-border p-3 dark:border-white/10">
           {bulkActions.map((bulkAction) => (
             <form key={bulkAction.key} action={bulkAction.action}>
               <input type="hidden" name="selectedIds" value={Array.from(selected).join(",")} />
@@ -278,26 +285,28 @@ export function DataTableClient({
             </form>
           ))}
           <p className="text-xs text-muted-foreground" aria-live="polite">
-            {labels.results}: {selected.size}
+            {labels.selected
+              ? labels.selected.replace("{count}", String(selected.size))
+              : `${labels.results}: ${selected.size}`}
           </p>
         </div>
       )}
 
       {filteredRows.length === 0 ? (
-        <p className="p-8 text-center text-sm text-muted-foreground">{labels.noResults}</p>
+        <EmptyState title={labels.noResults} className="m-3" />
       ) : (
         <Table aria-label={ariaLabel}>
           <TableCaption className={caption ? undefined : "sr-only"}>{caption}</TableCaption>
           <TableHeader>
             <TableRow>
               {bulkActions.length > 0 && (
-                <TableHead scope="col" className="w-8">
+                <TableHead scope="col" className="sticky top-0 z-10 w-8 bg-card dark:bg-[#24272D]">
                   <input
                     type="checkbox"
                     className="size-4 accent-[var(--primary)]"
                     checked={allPageSelected}
                     onChange={toggleAllOnPage}
-                    aria-label={labels.all}
+                    aria-label={labels.selectAll ?? labels.all}
                   />
                 </TableHead>
               )}
@@ -312,7 +321,7 @@ export function DataTableClient({
                         : "descending"
                       : undefined
                   }
-                  className="whitespace-nowrap text-muted-foreground"
+                  className="sticky top-0 z-10 bg-card text-muted-foreground dark:bg-[#24272D]"
                 >
                   {column.sortable ? (
                     <button
@@ -359,8 +368,8 @@ export function DataTableClient({
 
       {filteredRows.length > pageSize && (
         <nav
-          className="flex items-center justify-between gap-3 border-t border-[#E4E7EC] p-3 text-xs text-muted-foreground dark:border-white/10"
-          aria-label={labels.filters}
+          className="flex items-center justify-between gap-3 border-t border-border p-3 text-xs text-muted-foreground dark:border-white/10"
+          aria-label={labels.pagination ?? labels.results}
         >
           <span className="tabular-nums">
             {start + 1}–{Math.min(start + pageSize, filteredRows.length)} / {filteredRows.length}

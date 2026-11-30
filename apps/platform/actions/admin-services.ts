@@ -37,15 +37,6 @@ export async function createService(formData: FormData) {
   return { ok: true };
 }
 
-export async function deleteService(formData: FormData) {
-  await requireRole(["SUPER_ADMIN", "ADMIN"]);
-  const id = String(formData.get("id"));
-  await prisma.service.delete({ where: { id } });
-  revalidatePath("/admin/services");
-  revalidatePath("/services");
-  return { ok: true };
-}
-
 export async function toggleService(formData: FormData) {
   await requireRole(["SUPER_ADMIN", "ADMIN"]);
   const id = String(formData.get("id"));

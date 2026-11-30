@@ -34,14 +34,14 @@ export default function AssessmentPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F7F8FA] text-foreground dark:bg-[#20242A] dark:text-white">
+    <div className="flex min-h-screen flex-col bg-background text-foreground dark:bg-[#20242A] dark:text-white">
       <Navbar />
       <main className="container mx-auto max-w-2xl flex-1 px-4 py-16">
         <h1 className="text-4xl font-bold">{t.assessment.title}</h1>
         <p className="mt-2 text-sm text-muted-foreground">{t.assessment.subtitle}</p>
 
         {score !== null && (
-          <Card className="mt-6 border-[#E4E7EC] dark:border-white/10">
+          <Card className="mt-6 border-border dark:border-white/10">
             <CardContent className="pt-6">
               <div className="text-2xl font-bold text-[#F79432]">
                 {t.assessment.score.replace("{score}", String(score))}
@@ -51,7 +51,7 @@ export default function AssessmentPage() {
           </Card>
         )}
 
-        <Card className="mt-6 border-[#E4E7EC] dark:border-white/10">
+        <Card className="mt-6 border-border dark:border-white/10">
           <CardHeader>
             <CardTitle>{t.assessment.formTitle}</CardTitle>
           </CardHeader>

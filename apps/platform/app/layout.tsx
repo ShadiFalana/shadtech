@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { Cairo, IBM_Plex_Sans_Arabic, Inter } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/providers/theme-provider";
@@ -55,6 +55,7 @@ export default async function RootLayout({
   const rawLocale = cookieStore.get(localeCookieName)?.value;
   const locale: Locale = isLocale(rawLocale) ? rawLocale : "en";
   const dir = getDirection(locale);
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
 
   return (
     <html
@@ -64,7 +65,7 @@ export default async function RootLayout({
       className={`${inter.variable} ${ibmPlexArabic.variable} ${cairo.variable}`}
     >
       <body className="antialiased">
-        <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+        <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange nonce={nonce}>
           <LanguageProvider initialLocale={locale}>{children}</LanguageProvider>
           <Toaster richColors position={dir === "rtl" ? "top-left" : "top-right"} />
           <ServiceWorkerRegistrar />

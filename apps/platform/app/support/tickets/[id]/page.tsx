@@ -2,6 +2,7 @@ import type { Dictionary } from "@/lib/dictionaries";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AttachmentReferenceForm } from "@/components/support/attachment-reference-form";
+import { KnowledgeSuggestions } from "@/components/support/knowledge-suggestions";
 import { ManageTicketForm } from "@/components/support/manage-ticket-form";
 import { ReplyForm } from "@/components/support/reply-form";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,7 @@ import { SectionCard } from "@/components/workspace/section-card";
 import { StatusBadge } from "@/components/workspace/status-badge";
 import { prisma } from "@/lib/db";
 import { formatDate, formatDateTime } from "@/lib/format";
+import { safeExternalUrl } from "@/lib/safe-url";
 import { getServerDictionary, getServerLocale } from "@/lib/server-i18n";
 
 function activityLabel(action: string, t: Dictionary) {
@@ -108,17 +110,20 @@ export default async function SupportTicketDetailPage({
     type: attachment.mimeType ?? "—",
     size: attachment.fileSize ?? "—",
     createdAt: formatDateTime(attachment.createdAt, locale),
-    url: attachment.fileUrl,
+    url: safeExternalUrl(attachment.fileUrl),
   }));
   const attachmentColumns: Column<(typeof attachmentRows)[number]>[] = [
     {
       key: "name",
       headerKey: "forms.fileName",
-      cell: (row) => (
-        <a href={row.url} target="_blank" rel="noreferrer" className="font-medium hover:underline focus-visible:underline">
-          {row.name}
-        </a>
-      ),
+      cell: (row) =>
+        row.url ? (
+          <a href={row.url} target="_blank" rel="noreferrer" className="font-medium hover:underline focus-visible:underline">
+            {row.name}
+          </a>
+        ) : (
+          <span className="font-medium">{row.name}</span>
+        ),
     },
     { key: "type", headerKey: "forms.mimeType", cell: (row) => row.type },
     { key: "size", headerKey: "forms.fileSize", cell: (row) => row.size },
@@ -210,18 +215,20 @@ export default async function SupportTicketDetailPage({
             <p className="mt-4 whitespace-pre-wrap text-sm">{ticket.description}</p>
           </SectionCard>
 
+          <KnowledgeSuggestions query={`${ticket.subject} ${ticket.description}`} />
+
           <SectionCard titleKey="common.timeline">
             {timeline.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t.common.noData}</p>
             ) : (
-              <ol className="space-y-4 border-s border-[#E4E7EC] ps-4 dark:border-white/10">
+              <ol className="space-y-4 border-s border-border ps-4 dark:border-white/10">
                 {timeline.map((entry) => (
                   <li
                     key={entry.id}
                     className={`relative rounded-lg border p-3 ${
                       entry.internal
-                        ? "border-[#FFB15C]/60 bg-[#FFF3E6] dark:border-[#F79432]/30 dark:bg-[#F79432]/10"
-                        : "border-[#E4E7EC] dark:border-white/10"
+                        ? "border-[#FFB15C]/60 bg-[#EBD3AD] dark:border-[#F79432]/30 dark:bg-[#F79432]/10"
+                        : "border-border dark:border-white/10"
                     }`}
                   >
                     <span

@@ -2,19 +2,14 @@ import { TicketPriority, TicketStatus, type Prisma } from "@prisma/client";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { DataTable, type Column } from "@/components/workspace/data-table";
+import { TicketCards } from "@/components/tickets/ticket-cards";
 import { PageHeader } from "@/components/workspace/page-header";
 import { SectionCard } from "@/components/workspace/section-card";
 import { StatGrid } from "@/components/workspace/stat-grid";
-import { StatusBadge } from "@/components/workspace/status-badge";
 import { prisma } from "@/lib/db";
+import { toTicketCard } from "@/lib/ticket-card";
 import { requirePermission } from "@/lib/session";
-import { formatDate } from "@/lib/format";
-import { getServerDictionary, getServerLocale } from "@/lib/server-i18n";
-
-type TicketRow = Prisma.SupportTicketGetPayload<{
-  include: { customer: { include: { user: true } }; assignedTo: true };
-}>;
+import { getServerDictionary } from "@/lib/server-i18n";
 
 function first(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
@@ -34,7 +29,7 @@ export default async function AdminTicketsPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   await requirePermission("tickets.view", "admin");
-  const [query, t, locale] = await Promise.all([searchParams, getServerDictionary(), getServerLocale()]);
+  const [query, t] = await Promise.all([searchParams, getServerDictionary()]);
   const status = first(query.status) ?? "";
   const priority = first(query.priority) ?? "";
   const assignee = first(query.assignee) ?? "";
@@ -72,35 +67,7 @@ export default async function AdminTicketsPage({
   const statusLabels = t.statuses as Record<string, string>;
   const priorityLabels = t.priorities as Record<string, string>;
 
-  const columns: Column<TicketRow>[] = [
-    {
-      key: "subject",
-      headerKey: "table.subject",
-      cell: (row) => (
-        <Button nativeButton={false} variant="link" size="sm" className="h-auto p-0" render={<Link href={`/admin/tickets/${row.id}`} />}>
-          {row.ticketNumber ? `${row.ticketNumber} · ` : ""}
-          {row.subject}
-        </Button>
-      ),
-    },
-    {
-      key: "customer",
-      headerKey: "table.customer",
-      cell: (row) => row.customer.user.name ?? row.customer.user.email,
-    },
-    { key: "status", headerKey: "table.status", cell: (row) => <StatusBadge value={row.status} /> },
-    {
-      key: "priority",
-      headerKey: "table.priority",
-      cell: (row) => <StatusBadge value={row.priority} kind="priority" />,
-    },
-    {
-      key: "assignee",
-      headerKey: "table.assignee",
-      cell: (row) => row.assignedTo?.name ?? row.assignedTo?.email ?? "—",
-    },
-    { key: "createdAt", headerKey: "table.created", cell: (row) => formatDate(row.createdAt, locale) },
-  ];
+  const ticketCards = tickets.map(toTicketCard);
 
   return (
     <div className="space-y-6">
@@ -139,7 +106,7 @@ export default async function AdminTicketsPage({
         </ul>
       </nav>
 
-      <form method="get" aria-label={t.common.filters} className="flex flex-wrap items-end gap-3 rounded-xl border border-[#E4E7EC] bg-white p-4 dark:border-white/10 dark:bg-[#24272D]">
+      <form method="get" aria-label={t.common.filters} className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-card p-4 dark:border-white/10 dark:bg-[#24272D]">
         <div className="min-w-56 flex-1">
           <label htmlFor="admin-ticket-q" className="mb-1 block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             {t.common.search}
@@ -207,12 +174,14 @@ export default async function AdminTicketsPage({
       </form>
 
       <SectionCard titleKey="sections.records">
-        <DataTable
-          rows={tickets}
-          columns={columns}
+        <TicketCards
+          tickets={ticketCards}
           emptyKey="empty.tickets"
           ariaLabel={t.admin.tickets}
-          defaultSort={{ key: "createdAt", direction: "desc" }}
+          pageSize={12}
+          showCustomer
+          showAssignee
+          detailBase="/admin/tickets"
         />
       </SectionCard>
     </div>

@@ -90,6 +90,11 @@ enum AppointmentStatus {
   CANCELLED
 }
 
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+
 enum ExpenseStatus {
   PENDING
   APPROVED
@@ -109,8 +114,13 @@ model User {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  role             Role    @default(CUSTOMER)
-  twoFactorEnabled Boolean @default(false)
+  role               Role       @default(CUSTOMER)
+  status             UserStatus @default(ACTIVE)
+  // Per-user overrides are additive/subtractive on top of the role's static
+  // permissions. Platform-only permissions are ignored by the resolver.
+  grantedPermissions String[]   @default([])
+  revokedPermissions String[]   @default([])
+  twoFactorEnabled   Boolean    @default(false)
 
   accounts   Account[]
   sessions   Session[]
@@ -178,6 +188,7 @@ model Account {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@unique([providerId, accountId])
 }
 
 model Session {
@@ -567,6 +578,29 @@ model AIMessage {
   conversation AIConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
 
   @@index([conversationId])
+}
+
+/// Reusable answers for single-turn questions. Stored without any user identity.
+model AICachedAnswer {
+  id          String   @id @default(cuid())
+  questionKey String   @unique
+  question    String
+  answer      String
+  model       String
+  hitCount    Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([createdAt])
+}
+
+/// Fixed-window counters for anonymous AI requests, keyed by a salted hash.
+model AIRateLimit {
+  id        String   @id
+  count     Int      @default(1)
+  expiresAt DateTime
+
+  @@index([expiresAt])
 }
 
 // ---------- Audit ----------

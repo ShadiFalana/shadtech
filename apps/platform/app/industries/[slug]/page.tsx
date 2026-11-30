@@ -79,7 +79,7 @@ function ItemList({ title, items }: { title: string; items: string[] }) {
         {items.map((item, index) => (
           <li
             key={`${item}-${index}`}
-            className="rounded-xl border border-[#777F89]/25 bg-white px-4 py-3 text-sm leading-6 text-secondary-foreground dark:bg-[#30343B]/40 dark:text-white/75"
+            className="rounded-xl border border-border/70 bg-card px-4 py-3 text-sm leading-6 text-secondary-foreground dark:bg-[#30343B]/40 dark:text-white/75"
           >
             {item}
           </li>

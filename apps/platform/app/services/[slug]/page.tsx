@@ -111,7 +111,7 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
               {steps.map((step, index) => (
                 <li
                   key={`${step}-${index}`}
-                  className="st-number rounded-2xl border border-[#777F89]/25 bg-white p-5 text-sm leading-6 text-secondary-foreground dark:bg-[#30343B]/40 dark:text-white/80"
+                  className="st-number rounded-2xl border border-border/70 bg-card p-5 text-sm leading-6 text-secondary-foreground dark:bg-[#30343B]/40 dark:text-white/80"
                 >
                   <span className="block text-lg font-semibold text-[#F79432]">0{index + 1}</span>
                   <span className="mt-2 block">{step}</span>
@@ -128,7 +128,7 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
               {faqs.map((faq, index) => (
                 <details
                   key={`${faq.question}-${index}`}
-                  className="group rounded-2xl border border-[#777F89]/25 bg-white p-5 dark:bg-[#30343B]/40"
+                  className="group rounded-2xl border border-border/70 bg-card p-5 dark:bg-[#30343B]/40"
                 >
                   <summary className="cursor-pointer text-sm font-semibold text-foreground dark:text-white">
                     {faq.question}
@@ -154,7 +154,7 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
                 <Link
                   key={item.id}
                   href={`/services/${item.slug}`}
-                  className="st-card-lift rounded-3xl border border-[#777F89]/25 bg-white p-5 dark:bg-[#30343B]/40"
+                  className="st-card-lift rounded-3xl border border-border/70 bg-card p-5 dark:bg-[#30343B]/40"
                 >
                   <p className="font-semibold text-foreground dark:text-white">
                     {relatedName(item.name, item.slug)}
@@ -194,7 +194,7 @@ function List({ title, items }: { title: string; items: string[] }) {
         {items.map((item, index) => (
           <li
             key={`${item}-${index}`}
-            className="flex gap-3 rounded-xl bg-white px-4 py-3 text-sm leading-6 text-secondary-foreground dark:bg-[#30343B]/40 dark:text-white/75"
+            className="flex gap-3 rounded-xl bg-card px-4 py-3 text-sm leading-6 text-secondary-foreground dark:bg-[#30343B]/40 dark:text-white/75"
           >
             <span aria-hidden="true" className="text-[#F79432]">
               •

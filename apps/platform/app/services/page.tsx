@@ -25,7 +25,7 @@ export default async function ServicesPage() {
         <PageHeader titleKey="nav.services" />
         <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {services.map((service) => (
-            <Card key={service.id} className="border-[#E4E7EC] shadow-sm dark:border-white/10">
+            <Card key={service.id} className="border-border shadow-sm dark:border-white/10">
               <CardHeader>
                 <p className="text-xs font-semibold uppercase tracking-wider text-[#F79432]">
                   {service.category?.name ?? ""}

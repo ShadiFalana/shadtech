@@ -4,7 +4,7 @@ import { BillingPeriod, SubscriptionStatus } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { requirePermission } from "@/lib/session";
+import { requireControlCenterPermission } from "@/lib/super-admin";
 
 /**
  * Platform-level mutations. Every action requires the super-admin console
@@ -19,12 +19,6 @@ function failure(errorKey: string) {
 
 function success(errorKey = "common.success") {
   return { ok: true as const, errorKey };
-}
-
-async function requirePlatformAdmin(capability: "tenants.manage" | "settings.manage") {
-  const session = await requirePermission("superAdmin.access", "admin");
-  await requirePermission(capability, "admin");
-  return session;
 }
 
 function revalidatePlatform(paths: string[]) {
@@ -75,7 +69,7 @@ const tenantActiveSchema = z.object({
 });
 
 export async function createTenant(formData: FormData) {
-  const session = await requirePlatformAdmin("tenants.manage");
+  const session = await requireControlCenterPermission("tenants.manage");
   const parsed = tenantCreateSchema.safeParse({
     name: formData.get("name"),
     slug: formData.get("slug"),
@@ -116,7 +110,7 @@ export async function createTenant(formData: FormData) {
 }
 
 export async function updateTenant(formData: FormData) {
-  const session = await requirePlatformAdmin("tenants.manage");
+  const session = await requireControlCenterPermission("tenants.manage");
   const parsed = tenantUpdateSchema.safeParse({
     id: formData.get("id"),
     name: formData.get("name"),
@@ -167,7 +161,7 @@ export async function updateTenant(formData: FormData) {
 }
 
 export async function setTenantActive(formData: FormData) {
-  const session = await requirePlatformAdmin("tenants.manage");
+  const session = await requireControlCenterPermission("tenants.manage");
   const parsed = tenantActiveSchema.safeParse({
     id: formData.get("id"),
     isActive: formData.get("isActive"),
@@ -232,7 +226,7 @@ const planActiveSchema = z.object({
 });
 
 export async function createPlan(formData: FormData) {
-  const session = await requirePlatformAdmin("settings.manage");
+  const session = await requireControlCenterPermission("settings.manage");
   const parsed = planCreateSchema.safeParse({
     name: formData.get("name"),
     slug: formData.get("slug"),
@@ -283,7 +277,7 @@ export async function createPlan(formData: FormData) {
 }
 
 export async function updatePlan(formData: FormData) {
-  const session = await requirePlatformAdmin("settings.manage");
+  const session = await requireControlCenterPermission("settings.manage");
   const parsed = planUpdateSchema.safeParse({
     id: formData.get("id"),
     name: formData.get("name"),
@@ -344,7 +338,7 @@ export async function updatePlan(formData: FormData) {
 }
 
 export async function setPlanActive(formData: FormData) {
-  const session = await requirePlatformAdmin("settings.manage");
+  const session = await requireControlCenterPermission("settings.manage");
   const parsed = planActiveSchema.safeParse({
     id: formData.get("id"),
     isActive: formData.get("isActive"),
@@ -399,7 +393,7 @@ const subscriptionUpdateSchema = z.object({
 const subscriptionIdSchema = z.object({ id: z.string().min(1) });
 
 export async function createSubscription(formData: FormData) {
-  const session = await requirePlatformAdmin("settings.manage");
+  const session = await requireControlCenterPermission("settings.manage");
   const parsed = subscriptionCreateSchema.safeParse({
     customerId: formData.get("customerId"),
     planId: formData.get("planId"),
@@ -447,7 +441,7 @@ export async function createSubscription(formData: FormData) {
 }
 
 export async function updateSubscription(formData: FormData) {
-  const session = await requirePlatformAdmin("settings.manage");
+  const session = await requireControlCenterPermission("settings.manage");
   const parsed = subscriptionUpdateSchema.safeParse({
     id: formData.get("id"),
     status: formData.get("status"),
@@ -489,7 +483,7 @@ export async function updateSubscription(formData: FormData) {
 }
 
 export async function cancelSubscription(formData: FormData) {
-  const session = await requirePlatformAdmin("settings.manage");
+  const session = await requireControlCenterPermission("settings.manage");
   const parsed = subscriptionIdSchema.safeParse({ id: formData.get("id") });
   if (!parsed.success) return failure("forms.validationError");
 
@@ -527,32 +521,70 @@ export async function cancelSubscription(formData: FormData) {
 // Platform settings (SystemSetting)
 // ---------------------------------------------------------------------------
 
+/**
+ * Only keys with a real consumer or seeded meaning are writable here. The
+ * browser never supplies environment values, API keys, or policy objects.
+ */
 const platformSettingKeys = [
   "company_name",
   "company_email",
   "company_phone",
   "openrouter_model",
+  "public_ai_enabled",
+  "tagline_en",
+  "tagline_ar",
 ] as const;
 
-const platformSettingSchema = z
-  .object({
-    key: z.enum(platformSettingKeys),
-    value: z.string().trim().max(2000),
-  });
+type PlatformSettingKey = (typeof platformSettingKeys)[number];
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE_PATTERN = /^[+()\d\s.-]+$/;
+const MODEL_PATTERN = /^[A-Za-z0-9._:/-]{1,120}$/;
+
+const platformSettingSchema = z.object({
+  key: z.enum(platformSettingKeys),
+  value: z.string().trim().max(2000),
+});
+
+const platformSettingValueSchemas = {
+  company_name: z.string().trim().min(2).max(120),
+  company_email: z.string().trim().min(3).max(200).regex(EMAIL_PATTERN, "Invalid email"),
+  company_phone: z
+    .string()
+    .trim()
+    .min(3)
+    .max(40)
+    .regex(PHONE_PATTERN, "Invalid phone")
+    .refine((value) => /\d/.test(value), "Invalid phone"),
+  openrouter_model: z.string().trim().regex(MODEL_PATTERN, "Invalid model"),
+  public_ai_enabled: z
+    .string()
+    .trim()
+    .transform((value) => value.toLowerCase())
+    .pipe(z.enum(["true", "false"])),
+  tagline_en: z.string().trim().min(2).max(200),
+  tagline_ar: z.string().trim().min(2).max(200),
+};
 
 export async function savePlatformSetting(formData: FormData) {
-  const session = await requirePlatformAdmin("settings.manage");
+  const session = await requireControlCenterPermission("settings.manage");
   const parsed = platformSettingSchema.safeParse({
     key: formData.get("key"),
     value: formData.get("value"),
   });
   if (!parsed.success) return failure("forms.validationError");
 
+  const valueResult = platformSettingValueSchemas[parsed.data.key as PlatformSettingKey].safeParse(
+    parsed.data.value,
+  );
+  if (!valueResult.success) return failure("forms.validationError");
+  const value = valueResult.data;
+
   const saved = await prisma.$transaction(async (tx) => {
     const setting = await tx.systemSetting.upsert({
       where: { key: parsed.data.key },
-      update: { value: parsed.data.value },
-      create: { key: parsed.data.key, value: parsed.data.value },
+      update: { value },
+      create: { key: parsed.data.key, value },
     });
     await tx.auditLog.create({
       data: {
@@ -565,8 +597,12 @@ export async function savePlatformSetting(formData: FormData) {
     });
     return setting;
   });
-  if (!saved?.id || saved.value !== parsed.data.value) return failure("common.error");
+  if (!saved?.id || saved.value !== value) return failure("common.error");
 
-  revalidatePlatform(["/super-admin/settings", "/admin/settings"]);
+  revalidatePlatform([
+    "/super-admin/settings",
+    "/admin/settings",
+    "/admin/ai-settings",
+  ]);
   return success();
 }

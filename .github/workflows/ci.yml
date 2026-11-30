@@ -43,6 +43,18 @@ jobs:
       - name: Format check
         run: npm run format:check
 
+      - name: Platform typecheck
+        run: npm run typecheck -w platform
+
+      - name: Platform lint
+        run: npm run lint -w platform
+
+      - name: Platform unit tests
+        run: npm run test:unit -w platform
+
+      - name: Platform i18n parity
+        run: npm run check:i18n -w platform
+
       - name: Backend tests
         env:
           DATABASE_URL: postgresql://shadtech:shadtech@localhost:5432/shadtech?schema=public

@@ -31,7 +31,7 @@ export default async function BlogPage() {
         <PageHeader titleKey="public.blogTitle" descriptionKey="public.blogSubtitle" />
 
         {posts.length === 0 ? (
-          <Card className="mt-8 border-[#E4E7EC] bg-gradient-to-br from-[#F79432]/10 to-transparent shadow-sm dark:border-white/10">
+          <Card className="mt-8 border-border bg-gradient-to-br from-[#F79432]/10 to-transparent shadow-sm dark:border-white/10">
             <CardContent className="py-10">
               <p className="text-sm leading-7 text-muted-foreground">{t.public.noPosts}</p>
             </CardContent>
@@ -41,7 +41,7 @@ export default async function BlogPage() {
             {posts.map((post) => (
               <Card
                 key={post.id}
-                className="flex flex-col overflow-hidden border-[#E4E7EC] shadow-sm dark:border-white/10"
+                className="flex flex-col overflow-hidden border-border shadow-sm dark:border-white/10"
               >
                 <div className="h-1.5 bg-gradient-to-r from-[#F79432] via-[#FFB15C] to-[#F79432]" />
                 <CardHeader>

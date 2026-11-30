@@ -1,20 +1,20 @@
+import { cache } from "react";
 import { prisma } from "@/lib/db";
-import { normaliseRole } from "@/lib/permissions";
+import { normaliseRole, type PermissionSubject } from "@/lib/permissions";
 import type { Workspace } from "@/lib/navigation";
 
-type SessionUser = {
+type SessionUser = PermissionSubject & {
   id: string;
   name?: string | null;
   email?: string | null;
   image?: string | null;
-  role?: string | null;
 };
 
-export type ShellIdentity = {
+export type ShellIdentity = PermissionSubject & {
+  id: string;
   name?: string | null;
   email?: string | null;
   image?: string | null;
-  role?: string | null;
 };
 
 export type ShellNotification = {
@@ -40,10 +40,11 @@ export function workspaceForRole(role: string | null | undefined): Workspace {
   }
 }
 
-export async function getWorkspaceShellData(sessionUser: SessionUser): Promise<{
+/** Deduped per request; callers share the same session.user reference. */
+export const getWorkspaceShellData = cache(async (sessionUser: SessionUser): Promise<{
   user: ShellIdentity;
   notifications: ShellNotification[];
-}> {
+}> => {
   const notifications = await prisma.notification.findMany({
     where: { userId: sessionUser.id },
     orderBy: { createdAt: "desc" },
@@ -60,10 +61,13 @@ export async function getWorkspaceShellData(sessionUser: SessionUser): Promise<{
 
   return {
     user: {
+      id: sessionUser.id,
       name: sessionUser.name,
       email: sessionUser.email,
       image: sessionUser.image,
       role: sessionUser.role,
+      grantedPermissions: sessionUser.grantedPermissions,
+      revokedPermissions: sessionUser.revokedPermissions,
     },
     notifications: notifications.map((notification) => ({
       id: notification.id,
@@ -74,4 +78,4 @@ export async function getWorkspaceShellData(sessionUser: SessionUser): Promise<{
       createdAt: notification.createdAt.toISOString(),
     })),
   };
-}
+});

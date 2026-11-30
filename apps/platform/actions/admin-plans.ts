@@ -1,7 +1,8 @@
 "use server";
 
-import { requireRole } from "@/lib/session";
+import { requirePermission } from "@/lib/session";
 import { prisma } from "@/lib/db";
+import { writeAudit } from "@/lib/audit";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 
@@ -16,7 +17,7 @@ const schema = z.object({
 });
 
 export async function createPlan(formData: FormData) {
-  await requireRole(["SUPER_ADMIN", "ADMIN"]);
+  const session = await requirePermission("superAdmin.access", "admin");
   const parsed = schema.safeParse({
     name: formData.get("name"),
     slug: formData.get("slug"),
@@ -27,7 +28,7 @@ export async function createPlan(formData: FormData) {
     isActive: formData.get("isActive") === "on",
   });
   if (!parsed.success) return { ok: false, error: "Invalid input" };
-  await prisma.subscriptionPlan.create({
+  const created = await prisma.subscriptionPlan.create({
     data: {
       name: parsed.data.name,
       slug: parsed.data.slug,
@@ -39,15 +40,29 @@ export async function createPlan(formData: FormData) {
       features: [],
     },
   });
+  await writeAudit({
+    actorId: session.user.id,
+    action: "plan.create",
+    entity: "subscriptionPlan",
+    entityId: created.id,
+    details: `${created.name} (${created.slug})`,
+  });
   revalidatePath("/admin/plans");
   revalidatePath("/pricing");
   return { ok: true };
 }
 
-export async function deletePlan(formData: FormData) {
-  await requireRole(["SUPER_ADMIN", "ADMIN"]);
+export async function deactivatePlan(formData: FormData) {
+  const session = await requirePermission("superAdmin.access", "admin");
   const id = String(formData.get("id"));
-  await prisma.subscriptionPlan.delete({ where: { id } });
+  await prisma.subscriptionPlan.update({ where: { id }, data: { isActive: false } });
+  await writeAudit({
+    actorId: session.user.id,
+    action: "plan.deactivate",
+    entity: "subscriptionPlan",
+    entityId: id,
+    details: `id=${id}`,
+  });
   revalidatePath("/admin/plans");
   revalidatePath("/pricing");
   return { ok: true };

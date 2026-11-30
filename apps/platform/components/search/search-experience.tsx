@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Clock3, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useLanguage } from "@/components/providers/language-provider";
+import { usePerUserStoredState } from "@/lib/client-user-state";
 import { translateKey } from "@/lib/dictionaries";
 import { cn } from "cn";
 
@@ -18,57 +19,19 @@ export type SearchEntry = {
   keywords?: string;
 };
 
-const RECENT_KEY = "shadtech-recent-searches";
+const RECENT_STORAGE_PREFIX = "shadtech-recent-searches";
 const MAX_RECENT = 5;
 const emptyRecent: string[] = [];
-const recentListeners = new Set<() => void>();
-let cachedRecent: string[] | null = null;
 
-function subscribeRecent(listener: () => void) {
-  recentListeners.add(listener);
-  const handleStorage = () => {
-    cachedRecent = readRecent();
-    listener();
-  };
-  if (typeof window !== "undefined") {
-    window.addEventListener("storage", handleStorage);
-  }
-  cachedRecent = readRecent();
-  return () => {
-    recentListeners.delete(listener);
-    if (typeof window !== "undefined") {
-      window.removeEventListener("storage", handleStorage);
-    }
-    if (recentListeners.size === 0) cachedRecent = null;
-  };
-}
-
-function readRecent(): string[] {
-  if (typeof window === "undefined") return emptyRecent;
+function parseRecent(raw: string): string[] {
   try {
-    const stored = JSON.parse(window.localStorage.getItem(RECENT_KEY) ?? "[]") as string[];
-    return Array.isArray(stored) ? stored.slice(0, MAX_RECENT) : emptyRecent;
+    const stored = JSON.parse(raw) as unknown;
+    return Array.isArray(stored)
+      ? stored.filter((item): item is string => typeof item === "string").slice(0, MAX_RECENT)
+      : emptyRecent;
   } catch {
     return emptyRecent;
   }
-}
-
-function getRecentSnapshot() {
-  return cachedRecent ?? emptyRecent;
-}
-
-function getRecentServerSnapshot() {
-  return emptyRecent;
-}
-
-function updateRecent(next: string[]) {
-  cachedRecent = next;
-  try {
-    window.localStorage.setItem(RECENT_KEY, JSON.stringify(next));
-  } catch {
-    // Storage may be unavailable; the search still works.
-  }
-  recentListeners.forEach((listener) => listener());
 }
 
 export function SearchExperience({
@@ -79,6 +42,7 @@ export function SearchExperience({
   descriptionKey,
   scopeKey,
   emptyKey = "search.noResults",
+  userId,
 }: {
   entries: SearchEntry[];
   initialQuery?: string;
@@ -87,10 +51,17 @@ export function SearchExperience({
   descriptionKey?: string;
   scopeKey: string;
   emptyKey?: string;
+  userId?: string | null;
 }) {
   const router = useRouter();
   const { t } = useLanguage();
-  const recent = useSyncExternalStore(subscribeRecent, getRecentSnapshot, getRecentServerSnapshot);
+  const [recent, setRecent] = usePerUserStoredState<string[]>(
+    RECENT_STORAGE_PREFIX,
+    userId,
+    emptyRecent,
+    parseRecent,
+    "local",
+  );
   const [query, setQuery] = useState(initialQuery);
   const [previousInitialQuery, setPreviousInitialQuery] = useState(initialQuery);
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -124,7 +95,7 @@ export function SearchExperience({
       trimmed,
       ...recent.filter((item) => item.toLowerCase() !== trimmed.toLowerCase()),
     ].slice(0, MAX_RECENT);
-    updateRecent(next);
+    setRecent(next);
   }
 
   function submit(value = query) {
@@ -223,14 +194,7 @@ export function SearchExperience({
                 </p>
                 <button
                   type="button"
-                  onClick={() => {
-                    updateRecent(emptyRecent);
-                    try {
-                      localStorage.removeItem(RECENT_KEY);
-                    } catch {
-                      // Ignore storage errors.
-                    }
-                  }}
+                  onClick={() => setRecent(null)}
                   className="text-xs text-brand-orange hover:underline"
                 >
                   {t.shell.clearRecent}
@@ -245,7 +209,7 @@ export function SearchExperience({
                     setQuery(item);
                     submit(item);
                   }}
-                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-start text-sm hover:bg-brand-canvas"
+                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-start text-sm hover:bg-surface-muted"
                 >
                   <Clock3 className="size-4 shrink-0 text-muted-foreground" />
                   <span className="truncate">{item}</span>
@@ -272,7 +236,7 @@ export function SearchExperience({
                   onClick={() => router.push(entry.href)}
                   className={cn(
                     "flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-start text-sm",
-                    activeIndex === index ? "bg-brand-orange/10" : "hover:bg-brand-canvas",
+                    activeIndex === index ? "bg-brand-orange/10" : "hover:bg-surface-muted",
                   )}
                 >
                   <span className="min-w-0">

@@ -3,8 +3,14 @@
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { getServerDictionary } from "@/lib/server-i18n";
+import { resolveClientIp } from "@/lib/client-ip";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
+
+const RATE_LIMIT = 5;
+const WINDOW_MS = 10 * 60_000;
 
 const schema = z.object({
   companyName: z.string().optional(),
@@ -26,6 +32,15 @@ function withScore(template: string, score: number): string {
 
 export async function submitAssessment(formData: FormData) {
   const t = await getServerDictionary();
+
+  const hdrs = await headers();
+  const ip = resolveClientIp(hdrs) ?? "unknown";
+  const limit = await checkRateLimit(`assessment:${ip}`, {
+    limit: RATE_LIMIT,
+    windowMs: WINDOW_MS,
+  });
+  if (!limit.allowed) return { ok: false as const, errorKey: "forms.rateLimitError" };
+
   const session = await getSession();
   const parsed = schema.safeParse({
     companyName: formData.get("companyName") || undefined,
@@ -57,19 +72,6 @@ export async function submitAssessment(formData: FormData) {
     ? await prisma.customerProfile.findUnique({ where: { userId: session.user.id } })
     : null;
 
-  const assessment = await prisma.iTAssessment.create({
-    data: {
-      customerId: customerProfile?.id,
-      email: parsed.data.email || undefined,
-      companyName: parsed.data.companyName,
-      companySize: parsed.data.companySize,
-      employees: parsed.data.employees,
-      computers: parsed.data.computers,
-      score,
-      summary: withScore(t.assessment.summary, score),
-    },
-  });
-
   const answers: Array<[string, string | undefined]> = [
     [t.assessment.questionCompanySize, parsed.data.companySize],
     [t.assessment.questionEmployees, parsed.data.employees === undefined ? undefined : String(parsed.data.employees)],
@@ -81,13 +83,31 @@ export async function submitAssessment(formData: FormData) {
     [t.assessment.questionSupport, parsed.data.support],
     [t.assessment.questionChallenges, parsed.data.challenges],
   ];
-  for (const [question, answer] of answers) {
-    if (answer) {
-      await prisma.iTAssessmentAnswer.create({
-        data: { assessmentId: assessment.id, question, answer },
-      });
+
+  // The assessment and every answer commit together; a failed answer write can
+  // no longer leave a half-saved assessment behind.
+  await prisma.$transaction(async (tx) => {
+    const assessment = await tx.iTAssessment.create({
+      data: {
+        customerId: customerProfile?.id,
+        email: parsed.data.email || undefined,
+        companyName: parsed.data.companyName,
+        companySize: parsed.data.companySize,
+        employees: parsed.data.employees,
+        computers: parsed.data.computers,
+        score,
+        summary: withScore(t.assessment.summary, score),
+      },
+    });
+
+    const answerRows = answers
+      .filter((entry): entry is [string, string] => Boolean(entry[1]))
+      .map(([question, answer]) => ({ assessmentId: assessment.id, question, answer }));
+
+    if (answerRows.length > 0) {
+      await tx.iTAssessmentAnswer.createMany({ data: answerRows });
     }
-  }
+  });
 
   revalidatePath("/assessment");
   return { ok: true as const, score };

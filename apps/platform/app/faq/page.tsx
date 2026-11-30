@@ -24,7 +24,7 @@ export default async function FaqPage() {
       <div className="section-shell py-16">
         <PageHeader titleKey="nav.faq" />
         {locale === "ar" && (
-          <p className="mt-4 rounded-2xl bg-[#F7F8FA] px-4 py-3 text-sm text-muted-foreground dark:bg-[#30343B]/40 dark:text-white/65">
+          <p className="mt-4 rounded-2xl bg-surface-muted px-4 py-3 text-sm text-muted-foreground dark:bg-[#30343B]/40 dark:text-white/65">
             {t.public.faqEnglishNote}
           </p>
         )}
@@ -42,7 +42,7 @@ export default async function FaqPage() {
               {serviceFaqs.map((service) => (
                 <div
                   key={service.slug}
-                  className="rounded-3xl border border-[#777F89]/25 bg-white p-6 dark:bg-[#30343B]/40"
+                  className="rounded-3xl border border-border/70 bg-card p-6 dark:bg-[#30343B]/40"
                 >
                   <Link
                     href={`/services/${service.slug}`}
@@ -54,7 +54,7 @@ export default async function FaqPage() {
                     {service.faqs.map((faq, index) => (
                       <details
                         key={`${faq.q.en}-${index}`}
-                        className="rounded-2xl bg-[#F7F8FA] p-4 dark:bg-[#24272D]/60"
+                        className="rounded-2xl bg-surface-muted p-4 dark:bg-[#24272D]/60"
                       >
                         <summary className="cursor-pointer text-sm font-semibold text-foreground dark:text-white">
                           {text(faq.q, locale)}
